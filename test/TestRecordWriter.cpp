@@ -1,5 +1,6 @@
 // TestRecordWriter.cpp
 
+#include "CppUTest/UtestMacros.h"
 #include "cpputestUtils.h"
 
 extern "C" {
@@ -11,15 +12,57 @@ extern "C" {
 
 static BDB_recordFieldPropertiesT *fieldProps = NULL;
 
+static uint8_t length(const char* txt) {
+    for (uint8_t length = 0; ; length++) {
+        if (txt[length] == '\0') return length;
+    }
+}
+
+
+static const char* texts[] = {
+    "yes",
+    "zero",
+    "no",
+    " {&0} {&1}{&2}{&3}{&4}-{&7}",
+    " {^7}"
+};
+
+
+static uint8_t getTxt(const char** txtPtr, const uint8_t txtId) {
+    if (txtPtr != NULL) { // in case of length-only call
+        *txtPtr = texts[txtId];
+    }
+    return length(texts[txtId]);
+}
+
 
 TEST_GROUP(getRecordFieldProperties) {
     void setup() {
         eeClear();
-        BDB_openDataBase(&dbaseDef, NULL);
+        BDB_openDataBase(&dbaseDef, getTxt);
     }
 
     void teardown() {
         BDB_closeDataBase();
+    }
+
+    bool FIELDPROPS_EQUAL(uint8_t columnId,
+                          uint8_t cursorPos,
+                          uint16_t editStep,
+                          uint8_t fpId) {
+        BYTES_EQUAL_TEXT(columnId,
+                         fieldProps->fields[fpId].columnId,
+                         StringFromFormat("columnId @ fieldProp[%d]",
+                                          fpId).asCharString());
+        BYTES_EQUAL_TEXT(cursorPos,
+                         fieldProps->fields[fpId].cursorPos,
+                         StringFromFormat("cursorPos @ fieldProp[%d]",
+                                          fpId).asCharString());
+        LONGS_EQUAL_TEXT(editStep,
+                         fieldProps->fields[fpId].editStep,
+                         StringFromFormat("editStep @ fieldProp[%d]",
+                                          fpId).asCharString());
+        return false;
     }
 };
 
@@ -176,47 +219,42 @@ TEST(getRecordFieldProperties,
 
 
 TEST(getRecordFieldProperties,
-     getRecordFieldProps_withColumn0as1st_returnsCol0) {
+     withColumn0as1st_returnsCol0) {
     fieldProps = rw_getRecordFieldProperties(3, 0, "a{&0}b\0");
-    BYTES_EQUAL(0, fieldProps->fields[0].columnId);
+    FIELDPROPS_EQUAL(0, 2, 1, 0);
 }
 
 
 TEST(getRecordFieldProperties,
-     getRecordFieldProps_withColumn15as1st_returnsCol15) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&15}b\0");
-    BYTES_EQUAL(15, fieldProps->fields[0].columnId);
+     withColumn0afterCol1_returnsCorrectCursorPos) {
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&1}b{&0}\0");
+    FIELDPROPS_EQUAL(1, 3, 1, 0);
+    FIELDPROPS_EQUAL(0, 6, 1, 1);
 }
 
 
 TEST(getRecordFieldProperties,
-     getRecordFieldProps_withIf_returnsLhsCol) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{?&3>8}b{;}\0");
-    BYTES_EQUAL(3, fieldProps->fields[0].columnId);
+     withIfColumnId_returnsLhsColAndNextCursorPos) {
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{?&1<8}b{;}\0");
+    FIELDPROPS_EQUAL(1, 1, 1, 0);
 }
 
 
 TEST(getRecordFieldProperties,
-     getRecordFieldProps_onHiddenColumn_returnsColumnId) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{h&7}b\0");
-    BYTES_EQUAL(7, fieldProps->fields[0].columnId);
-}
-
-
-// fieldProps[].editStep
-
-
-TEST(getRecordFieldProperties,
-     getRecordFieldProps_onColumnId_defaultEditStepIs1) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&0}b\0");
-    BYTES_EQUAL(1, fieldProps->fields[0].editStep);
+     ifColumnCursorPos_isFirstPosOfNextToken) {
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{?&1<8}{&0}{;}\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(1, 1, 1, 0);
+    FIELDPROPS_EQUAL(0, 2, 1, 1);
 }
 
 
 TEST(getRecordFieldProperties,
-     getRecordFieldProps_onIfColumn_defaultEditStepIs1) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{?&0}b{;}\0");
-    BYTES_EQUAL(1, fieldProps->fields[0].editStep);
+     hiddenColumnCursorPos_isFirstPosOfNextToken) {
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{h&0}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(0, 1, 1, 0);
+    FIELDPROPS_EQUAL(1, 3, 1, 1);
 }
 
 
@@ -224,53 +262,47 @@ TEST(getRecordFieldProperties,
 
 
 TEST(getRecordFieldProperties,
-     fieldProps_withoutEditPer_on4digitColumn_returns1field) {
-    fieldProps = rw_getRecordFieldProperties(0, 0, "a{&1}b\0");
-    BYTES_EQUAL(1, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[0].editStep);
+     withoutEditPer_on4digitColumn_returnsCursorPos4andNextIs5) {
+    fieldProps = rw_getRecordFieldProperties(0, 0, "a{&1}{&0}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(1, 4, 1, 0);
+    FIELDPROPS_EQUAL(0, 5, 1, 1); // 2nd token
 }
 
 
 // note: range table3, column0 is 0-99
 TEST(getRecordFieldProperties,
-     fieldProps_withEditPer1on2digitColumn_returns2fields) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&0/1}b\0");
-    BYTES_EQUAL(2, fieldProps->numFields);
-    BYTES_EQUAL(0, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(0, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(10, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[1].editStep);
+     editPer1on2digitColumn_returns2fieldsOf1CursorPos) {
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&0/1}{&1}b\0");
+    BYTES_EQUAL(3, fieldProps->numFields);
+    FIELDPROPS_EQUAL(0, 1, 10, 0);
+    FIELDPROPS_EQUAL(0, 2, 1, 1);
+    FIELDPROPS_EQUAL(1, 5, 1, 2); // 2nd token
 }
 
 
 // note: range table3, column1 is 0-200
 TEST(getRecordFieldProperties,
      fieldProps_withEditPer1on3digitColumn_returns3fields) {
-    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&1/1}b\0");
-    BYTES_EQUAL(3, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[2].columnId);
-    BYTES_EQUAL(100, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(10, fieldProps->fields[1].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[2].editStep);
+    fieldProps = rw_getRecordFieldProperties(3, 0, "a{&1/1}{&0}b\0");
+    BYTES_EQUAL(4, fieldProps->numFields);
+    FIELDPROPS_EQUAL(1, 1, 100, 0);
+    FIELDPROPS_EQUAL(1, 2, 10, 1);
+    FIELDPROPS_EQUAL(1, 3, 1, 2);
+    FIELDPROPS_EQUAL(0, 5, 1, 3); // 2nd token
 }
 
 
 // note: range table0, column1 is 0-4000
 TEST(getRecordFieldProperties,
      fieldProps_withEditPer1on4digitColumn_returns4fields) {
-    fieldProps = rw_getRecordFieldProperties(0, 0, "a{&1/1}b\0");
-    BYTES_EQUAL(4, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[2].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[3].columnId);
-    LONGS_EQUAL(1000, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(100, fieldProps->fields[1].editStep);
-    BYTES_EQUAL(10, fieldProps->fields[2].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[3].editStep);
+    fieldProps = rw_getRecordFieldProperties(0, 0, "a{&1/1}{&0}b\0");
+    BYTES_EQUAL(5, fieldProps->numFields);
+    FIELDPROPS_EQUAL(1, 1, 1000, 0);
+    FIELDPROPS_EQUAL(1, 2, 100, 1);
+    FIELDPROPS_EQUAL(1, 3, 10, 2);
+    FIELDPROPS_EQUAL(1, 4, 1, 3);
+    FIELDPROPS_EQUAL(0, 5, 1, 4); // 2nd token
 }
 
 
@@ -279,10 +311,8 @@ TEST(getRecordFieldProperties,
      fieldProps_withEditPer2on3digitColumn_returns2fields) {
     fieldProps = rw_getRecordFieldProperties(3, 0, "a{&1/2}b\0");
     BYTES_EQUAL(2, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(100, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[1].editStep);
+    FIELDPROPS_EQUAL(1, 1, 100, 0);
+    FIELDPROPS_EQUAL(1, 3, 1, 1);
 }
 
 
@@ -290,10 +320,8 @@ TEST(getRecordFieldProperties,
      fieldProps_withEditPer2on4digitColumn_returns2fields) {
     fieldProps = rw_getRecordFieldProperties(0, 0, "a{&1/2}b\0");
     BYTES_EQUAL(2, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(100, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[1].editStep);
+    FIELDPROPS_EQUAL(1, 2, 100, 0);
+    FIELDPROPS_EQUAL(1, 4, 1, 1);
 }
 
 
@@ -302,30 +330,93 @@ TEST(getRecordFieldProperties,
 
 TEST(getRecordFieldProperties,
      fieldProps_ofString_returns1fieldForEachCharacter) {
-    fieldProps = rw_getRecordFieldProperties(2, 0, " abc{&7}d\0");
-    BYTES_EQUAL(4, fieldProps->numFields);
-    BYTES_EQUAL(1, fieldProps->fields[0].columnId);
-    BYTES_EQUAL(2, fieldProps->fields[1].columnId);
-    BYTES_EQUAL(3, fieldProps->fields[2].columnId);
-    BYTES_EQUAL(4, fieldProps->fields[3].columnId);
-    BYTES_EQUAL(1, fieldProps->fields[0].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[1].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[2].editStep);
-    BYTES_EQUAL(1, fieldProps->fields[3].editStep);
-    BYTES_EQUAL(4, fieldProps->fields[0].cursorPos);
-    BYTES_EQUAL(5, fieldProps->fields[1].cursorPos);
-    BYTES_EQUAL(6, fieldProps->fields[2].cursorPos);
-    BYTES_EQUAL(7, fieldProps->fields[3].cursorPos);
+    fieldProps = rw_getRecordFieldProperties(2, 0, " abc{&7}{&0}d\0");
+    BYTES_EQUAL(5, fieldProps->numFields);
+    FIELDPROPS_EQUAL(1, 4, 1, 0);
+    FIELDPROPS_EQUAL(2, 5, 1, 1);
+    FIELDPROPS_EQUAL(3, 6, 1, 2);
+    FIELDPROPS_EQUAL(4, 7, 1, 3);
+    FIELDPROPS_EQUAL(0, 10, 1, 4);
 }
 
 
+// char
+
+
+TEST(getRecordFieldProperties,
+     fieldProps_ofChar_returns1fieldOf1char) {
+    fieldProps = rw_getRecordFieldProperties(2, 0, "a{&3}{&2}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(3, 1, 1, 0);
+    FIELDPROPS_EQUAL(2, 2, 1, 1);
+}
+
+
+// decimal
+
+
+TEST(getRecordFieldProperties,
+     ofDecimal_returns1fieldInclPointCursorPos) {
+    fieldProps = rw_getRecordFieldProperties(1, 0, "a{&4}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(4, 4, 1, 0);
+    FIELDPROPS_EQUAL(1, 7, 1, 1);
+}
+
+
+TEST(getRecordFieldProperties,
+     ofDecimal_withShiftGtNumDigits_returns1fieldInclPointCursorPos1) {
+    fieldProps = rw_getRecordFieldProperties(1, 0, "a{&2}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(2, 6, 1, 0);
+    FIELDPROPS_EQUAL(1, 9, 1, 1);
+}
+
+
+// BDB_COLUMN_TXT_LIST
+
+
+TEST(getRecordFieldProperties,
+     ofTxtList_returns1fieldWithCursorPosAtStart) {
+    BDB_setValue(1, 0, 0, 0); // recordDef0
+    fieldProps = rw_getRecordFieldProperties(1, 0, "a{&5}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(5, 1, 1, 0);
+    FIELDPROPS_EQUAL(1, 7, 1, 1); // 7 = 1 + 4 + 3 - 1
+}
+
+
+// BDB_COLUMN_TXT_LIST_VIRT
+
+
+TEST(getRecordFieldProperties,
+     ofTxtListClone_returns1fieldWithCursorPosAtStart) {
+    BDB_setValue(1, 0, 0, 1); // recordDef1
+    fieldProps = rw_getRecordFieldProperties(1, 0, "a{&5}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(0, 1, 1, 0); // columnId == 0, because valueCol = 0
+    FIELDPROPS_EQUAL(1, 6, 1, 1); // 6 = 1 + 4 + 2 - 1
+}
+
+
+// BDB_COLUMN_REFERENCE
+
+
+TEST(getRecordFieldProperties,
+     ofReference_returns1fieldWithCursorPosAtStart) {
+    BDB_setValue(1, 0, 0, 1); // recordDef1
+    fieldProps = rw_getRecordFieldProperties(1, 0, "a{&2}{&1}b\0");
+    BYTES_EQUAL(2, fieldProps->numFields);
+    FIELDPROPS_EQUAL(2, 1, 1, 0);
+    FIELDPROPS_EQUAL(1, 6, 1, 1); // 6 = 1 + 4 + 2 - 1
+}
+
+
+
 /*TODO:
- * getRecordFieldProperties
- *      cursorPos: decimal, enum, if, hidden
+ * getRecordFieldProperties: TXT_LIST_COPY?
  *
- * move BDB_writeRecordWithFormat to rw_writeRecordWithFormat
- *
- * move dbEngine out of BitsOfData
+ * make generic get(max)Length() function
  */
 
 

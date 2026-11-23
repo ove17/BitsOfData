@@ -2,6 +2,6 @@
 
 /*
 TODO:
-    establish local api
-    establish public api / BDB
+    fix local api
+    use custom assert & test for it
 */

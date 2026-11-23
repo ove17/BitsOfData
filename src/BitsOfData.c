@@ -298,7 +298,8 @@ bool BDB_changeValue(const uint8_t tableId,
             || columnDef->colType == BDB_COLUMN_CHILD_TABLE) {
         return false;
     }
-    if (columnDef->colType == BDB_COLUMN_DECIMAL) {
+    if (columnDef->colType == BDB_COLUMN_DECIMAL
+            && columnDef->dec.step > 1) {
         delta *= columnDef->dec.step;
     }
     if (columnDef->colType == BDB_COLUMN_INTEGER

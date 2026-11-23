@@ -17,7 +17,7 @@
 #define BDB_ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
 
 #define BDB_SELF_REFERENCE 0xFF // for BDB_columnT.ref.tableId
-#define BDB_MAX_NUM_CHILD_COLUMNS 1 // TODO: in validation.c: add check for max
+#define BDB_MAX_NUM_CHILD_COLUMNS 1
 #define BDB_MAX_NUM_EDITABLE_FIELDS 20
 
 
@@ -30,27 +30,25 @@
  * Each column may store between 1 and 16 bits
  * Columns have a .colType property which determines the meaning/presentation
  *  of the value.
+ * NOTE: In the record definition, all virtual columns (without data) MUST come
+ *  AFTER the last non-virtual column.
  */
 typedef enum {
     BDB_COLUMN_INTEGER,         // the default coltype
     BDB_COLUMN_DECIMAL,         // introduces a decimal point
-    BDB_COLUMN_RECORD_TYPE,	    // for variable record types
+    BDB_COLUMN_RECORD_TYPE,	    // first colomn of variable records
     BDB_COLUMN_TXT_LIST,        // the value is an index to a list of strings
-    BDB_COLUMN_TXT_LIST_COPY,   // the value uses the columnDef from a TXT_LIST
-                                //  in another table
+    BDB_COLUMN_TXT_LIST_REF,    // the value uses a list of strings from a
+                                //  referenced table
     BDB_COLUMN_CHAR,            // the value is the index of a character set
     BDB_COLUMN_CHILD_TABLE,     // the value is the tableId of another table
     BDB_COLUMN_REFERENCE,	    // the value is the recordId in another table
 // the following columns are virtual and hold no data:
-    BDB_COLUMN_STRING,		    // virtual column that points to CHAR columns
-    BDB_COLUMN_VIRTUAL,		    // points to a column in another table
-    BDB_COLUMN_TXT_LIST_CLONE,  // writes value from another column as TXT_LIST
+    BDB_COLUMN_STRING,		    // array of CHAR columns
+    BDB_COLUMN_VIRTUAL,		    // points to a column in a referenced table
+    BDB_COLUMN_TXT_LIST_VIRT,   // uses value from another column as index to
+                                //  list of strings
 } BDB_colTypeT;
-
-/*
- * In the record definition, virtual columns (without data) MUST come AFTER the
- *  last column with data
- */
 
 
 typedef struct {
@@ -63,7 +61,7 @@ typedef struct {
 /* BDB_COLUMN_INTEGER:
  *
  * This is the default column type.
- * Numeric value that can only be a multiple of .int.step, if .int.step = 0 or 1
+ * Numeric value can only be a multiple of .intg.step. If .intg.step = 0 or 1
  *  it is a normal integer.
  *
  * Constraints:
@@ -82,39 +80,39 @@ typedef struct {
 
 /* BDB_COLUMN_DECIMAL:
  *
- * Numeric value with fixed decimal point.
+ * Numeric value with fixed decimal point, determined by dec.shift.
+ * The value can only be a multiple of .dec.step. If .dec.step == 0 it is
+ *  assumed to be 1. Other valid values of .dec.step are 2 or 5.
  *
  * Constraints:
- *      minValue, defaultVal, maxValue
+ *      If step > 1:
+ *          minValue, defaultVal, maxValue: MUST all be divisible by .dec.step
  *
  * getValue:                returns actual integer value
- * setValue, changeValue:   act directly on the data value
+ * setValue:                must be divisible by .dec.step
+ * changeValue:             changeValue by 1 increases value by .dec.step
  * writeValue:              right-aligned numerical value with decimal point,
- *                          the decimal point is shifted by .decimalShift digits
- *                          the value can be limited to multiples of .decStep
- *                          .decStep can have values 1, 2 or 5.
+ *                          the decimal point is shifted by .dec.shift digits
  *
  * Parameters:  */
         struct {
             uint8_t shift;      // left-shift of decimal point: >0 && <=5
-            uint8_t step;       // allows steps of 1, 2 or 5
+            uint8_t step;       // allows steps of (0), 1, 2 or 5
         } dec;
 
 /* BDB_COLUMN_RECORD_TYPE:
  *
- * Numeric value that indicates the record type for a table with a variable
- * record type
+ * Value that sets the record type for a table with a variable record type.
  *
  * Constraints:
- *      .maxValue   must be equal to the number of record types - 1
+ *      .maxValue must be equal to the number of record types - 1
  *      minValue, defaultVal MUST be 0 (default)
  *
  * getValue:                returns actual integer value
  * setValue, changeValue:   act directly on the data value
  * writeValue:              returns no text
  *
- * No parameters
- */
+ * No parameters */
         // no struct!
 
 /* BDB_COLUMN_TXT_LIST:
@@ -127,12 +125,12 @@ typedef struct {
  *
  * getValue:                returns actual value
  * setValue, changeValue:   act directly on the data value
- * writeValue:              returns the string .txtList[value]
+ * writeValue:              returns the string .txtLst.strings[value]
  *
  * Parameters:  */
-        struct { // TXT_LIST
-            const uint8_t* list;
-        } txt;
+        struct {
+            const uint8_t* strings;
+        } txtLst;
 
 /* BDB_COLUMN_CHAR:
  *
@@ -144,7 +142,7 @@ typedef struct {
  *
  * getValue:                returns actual value
  * setValue, changeValue:   act directly on the data value
- * writeValue:              single character .charSet[value]
+ * writeValue:              single character .chr.set[value]
  *
  * Parameters:  */
         struct {
@@ -157,10 +155,7 @@ typedef struct {
  *  between a record of this table and an entire other table
  *
  * All tables in the target range (as set by minValue, maxValue) MUST have the
- * following two parameters:
- *      .parentTableId
- *      .parentChildColumnId
- * set to the (table, column) of the current BDB_COLUMN_CHILD_TABLE
+ *  value of [table].hasParent set to true.
  *
  * Constraints:
  *      defaultVal must not be set, it is set automatically
@@ -177,7 +172,7 @@ typedef struct {
 
 /* BDB_COLUMN_REFERENCE:
  *
- * The value is the recordId in another table
+ * The value is a recordId in another table
  *
  * Constraints:
  *      defaultVal
@@ -187,7 +182,7 @@ typedef struct {
  * getValue:                returns actual value
  * setValue, changeValue:   act directly on the data value
  * writeValue:              returns the string representation of the value in
- *                          .refTable, value (=recordId), .refColumn
+ *                          .ref.tableId, value (=recordId), .ref.columnId
  *
  * Setting tableId to BDB_SELF_REFERENCE will reference another record in the
  *  same table.
@@ -198,19 +193,19 @@ typedef struct {
             uint8_t columnId;  // column id in the target table
         } ref;
 
-/* BDB_COLUMN_TXT_LIST_COPY:
+/* BDB_COLUMN_TXT_LIST_REF:
  *
- * The value uses the columnDef from a column in another table
- * (only) makes sense if the target table has variable record type
+ * The value uses the columnDef from a column in another table, which is (only)
+ *  useful if the target table has variable record type.
  *
  * Constraints:
  *      minValue and defaultVal MUST be 0 (default)
- *      maxValue must be the highest maxvalue of the referenced columns
+ *      maxValue must be the highest maxvalue of the referenced column(s)
  *
  * The target properties are determined by:
- *  tableId:    .refTable of BDB_COLUMN_REFERENCE .copy.refCol
- *  recordId:   value in BDB_COLUMN_REFERENCE .copy.refCol
- *  columnId:   .copy.columnId
+ *  tableId:    .ref.tableId of BDB_COLUMN_REFERENCE in .txtLstRef.refCol
+ *  recordId:   value in BDB_COLUMN_REFERENCE .txtLstRef.refCol
+ *  columnId:   .txtLstRef.listCol
  *
  * getValue:                returns actual value
  * setValue, changeValue:   act directly on the data value
@@ -221,40 +216,38 @@ typedef struct {
  * Parameters:  */
         struct {
             uint8_t refCol;     // columnId of REFERENCE_COLUMN in the same table
-            uint8_t columnId;   // columnId of target column in referenced table
-        } copy;
+            uint8_t listCol;    // columnId of target column in referenced table
+        } txtLstRef;
 
-
-/* BDB_COLUMN_TXT_LIST_CLONE:
+/* BDB_COLUMN_TXT_LIST_VIRT:
  *
- * A value from a different column (valueColumn) uses the columnDef of the
- *  current column.
+ * A value from a different column (.txtLstVirt.valCol) uses the columnDef of
+ *  the current column.
  *
  * Constraints: none, no data
  *
  * getValue:                n/a
  * setValue, changeValue:   n/a
- * writeValue:              returns the string representation of the value
- *                          in valueColumn, using the the column properties
- *                          of the current column
+ * writeValue:              returns the string representation of the value in
+ *                          txtLstVirt.valCol, using txtLstVirt.strings[] of the
+ *                          current column.
  *
- * Parameters:  */
+ * Parameters: */
         struct {
-            uint8_t valueColumn;
-        } clone;
-
+            const uint8_t* strings;
+            const uint8_t valCol;
+        } txtLstVirt;
 
 /* BDB_COLUMN_STRING:
  *
- * Virtual column that points to CHAR columns
- * The string column holds NO data.
+ * Virtual column that points to CHAR columns. The string column holds NO data.
  *
  * Constraints: none, no data
  *
  * getValue:                n/a
  * setValue, changeValue:   n/a
  * writeValue:              returns the string starting with CHAR column
- *                          .strFirstChar and the following .strLength char
+ *                          .str.firstChar and the following .str.length CHAR
  *                          columns in the same table
  *
  * Parameters:  */
@@ -265,20 +258,21 @@ typedef struct {
 
 /* BDB_COLUMN_VIRTUAL:
  *
- * A virtual column points to a column in another table
+ * A virtual column points to a column in another table. Which table and record
+ *  is determined by a REFERENCE column in the current table.
  * It holds NO data.
  *
  * Constraints: none, no data
  *
  * The target value is determined by:
- *  tableId:    .refTable of BDB_COLUMN_REFERENCE .virtRecordCol
- *  recordId:   value in BDB_COLUMN_REFERENCE .virtRecordCol
- *  columnId:   .virtValueCol
+ *  tableId:    .ref.table of BDB_COLUMN_REFERENCE .virt.refCol
+ *  recordId:   value in BDB_COLUMN_REFERENCE .virt.refCol
+ *  columnId:   .virt.valueCol
  *
- * getValue:                returns the target value
+ * getValue:                returns the referenced value
  * setValue, changeValue:   n/a
- * writeValue:              returns the string representation of the target
- *                          value, as determined by the target properties
+ * writeValue:              returns the string representation of the referenced
+ *                          value, as determined by its properties.
  *
  * Parameters:  */
         struct {
@@ -295,8 +289,8 @@ typedef struct {
  *
  * Every record in a table has the same length in bytes
  * Each table has one or more record definitions that define its columns:
- *  + if there is a single recordDef, all records have this type
- *  + in case of multiple recordDef's, it is a variable recordDef table:
+ *  - if there is a single recordDef, all records have this type
+ *  - in case of multiple recordDef's, it is a variable recordDef table:
  *      . The first column of every record definition must be identical and
  *          have .colType = BDB_COLUMN_RECORD_TYPE
  *      . each record takes up the same space, regardless of its size in bytes
@@ -321,7 +315,7 @@ typedef struct {
 typedef struct {
     uint8_t maxNumRecords;
     uint8_t numRecordDefs;
-    uint8_t headerFormat;
+    uint8_t headerFormat;   // id of txt that contains format for writeHeader
     bool hasParent;
     const BDB_recordT* recordDefs;
 } BDB_tableT;
@@ -330,11 +324,11 @@ typedef struct {
 typedef struct {
     uint8_t numTables;
     const BDB_tableT* tables;
-    uint8_t maxStringBufferSize;      // for writeColumns functions
+    uint8_t maxStringBufferSize; // for writeRecord (etc.) functions
 } BDB_dbaseDefT;
 
 
-/* Holds the properties for editing a single field in the recordFormat string
+/* Holds the properties for editing a single field in the recordFormat string.
  */
 typedef struct {
     uint8_t columnId;       // columnId in the database
@@ -343,10 +337,11 @@ typedef struct {
 } BDB_fieldPropertiesT;
 
 
+/* Array of all fields of one recordFormat string.
+ */
 typedef struct {
     uint8_t numFields;
     BDB_fieldPropertiesT fields[BDB_MAX_NUM_EDITABLE_FIELDS];
 } BDB_recordFieldPropertiesT;
-
 
 #endif

@@ -36,7 +36,7 @@ uint8_t rc_getRecordSize(const BDB_recordT* recordDef);
  */
 static inline bool rc_isVirtualColumn(const BDB_columnT* columnDef) {
     return columnDef->colType == BDB_COLUMN_VIRTUAL || columnDef->colType == BDB_COLUMN_STRING
-        || columnDef->colType == BDB_COLUMN_TXT_LIST_CLONE; //FIXME
+        || columnDef->colType == BDB_COLUMN_TXT_LIST_VIRT; //FIXME
 }
 
 /*

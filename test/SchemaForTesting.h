@@ -28,7 +28,8 @@ static const uint8_t txtList[] = { 1, 2, 0 };
 static const BDB_columnT columnsDef[] = {
     {.maxValue = 8, .defaultVal = 7, .minValue = 3},
     {.maxValue = 4000, .defaultVal = 1234},
-    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1, .ref = {.tableId = 2, .columnId = 7}, },
+    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1,
+        .ref = {.tableId = 2, .columnId = 7}, },
     {.colType = BDB_COLUMN_INTEGER, .maxValue = 10, .defaultVal = 2},
     {.colType = BDB_COLUMN_VIRTUAL, .virt = {.refCol = 2, .valueCol = 1}},
 };
@@ -60,10 +61,13 @@ static const BDB_columnT recordTypeColumn = {
 static const BDB_columnT columnsDef0[] = {
     recordTypeColumn,
     {.maxValue = 300, .defaultVal = 150},
-    {.colType = BDB_COLUMN_DECIMAL, .maxValue = 100, .dec = {.shift = 4, .step = 1}},
+    {.colType = BDB_COLUMN_DECIMAL, .maxValue = 100,
+        .dec = {.shift = 4}},
     {.maxValue = 1024, .defaultVal = 255},
-    {.colType = BDB_COLUMN_DECIMAL, .minValue = 5, .maxValue = 995, .defaultVal = 10, .dec =            {.shift = 1, .step = 5}},
-    {.colType = BDB_COLUMN_TXT_LIST, .maxValue = TXT_LIST_LENGTH - 1, .txt = {.list = txtList}},
+    {.colType = BDB_COLUMN_DECIMAL, .minValue = 5, .maxValue = 995, .defaultVal = 10,
+        .dec = {.shift = 1, .step = 5}},
+    {.colType = BDB_COLUMN_TXT_LIST, .maxValue = TXT_LIST_LENGTH - 1,
+        .txtLst = {.strings = txtList}},
 };
 static const BDB_recordT recordDef0 = {
     .numColumns = 6,
@@ -73,12 +77,15 @@ static const BDB_recordT recordDef0 = {
 static const BDB_columnT columnsDef1[] = {
     recordTypeColumn,
     {.maxValue = 85, .defaultVal = 45, .minValue = 5},
-    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1, .ref = {.tableId = 2},},
+    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1,
+        .ref = {.tableId = 2, .columnId = 7},},
     {.colType = BDB_COLUMN_INTEGER, .maxValue = 25, .defaultVal = 10}, // was PERCENTAGE
     {.colType = BDB_COLUMN_VIRTUAL, .virt = {.refCol = 2, .valueCol = 1}},
+    {.colType = BDB_COLUMN_TXT_LIST_VIRT,
+        .txtLstVirt = {.strings = txtList, .valCol = 0}}
 };
 static const BDB_recordT recordDef1 = {
-    .numColumns = 5,
+    .numColumns = 6,
     .columns = columnsDef1,
 };
 static const BDB_recordT recordDefs1[] = {recordDef0, recordDef1};
@@ -90,13 +97,15 @@ static const BDB_tableT table1 = {
 };
 
 static const BDB_columnT columnsDef2[] = {
-    {.colType = BDB_COLUMN_INTEGER, .maxValue = 248, .defaultVal = 24, .intg = {.step = 8}},
+    {.colType = BDB_COLUMN_INTEGER, .maxValue = 248, .defaultVal = 24,
+        .intg = {.step = 8}},
     {.colType = BDB_COLUMN_CHAR, .maxValue = CHARSET_MAX, .chr = {.set = charSet}},
     {.colType = BDB_COLUMN_CHAR, .maxValue = CHARSET_MAX, .chr = {.set = charSet}},
     {.colType = BDB_COLUMN_CHAR, .maxValue = CHARSET_MAX, .chr = {.set = charSet}},
     {.colType = BDB_COLUMN_CHAR, .maxValue = CHARSET_MAX, .chr = {.set = charSet}},
     {.colType = BDB_COLUMN_CHILD_TABLE, .minValue = 3, .maxValue = 6},
-    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1, .ref = {.tableId = BDB_SELF_REFERENCE}},
+    {.colType = BDB_COLUMN_REFERENCE, .maxValue = maxNumRecordsInTable2 - 1,
+        .ref = {.tableId = BDB_SELF_REFERENCE}},
     {.colType = BDB_COLUMN_STRING, .str = {.firstChar = 1, .length = 4}}
 };
 static const BDB_recordT recordDef2 = {

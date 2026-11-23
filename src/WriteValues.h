@@ -70,6 +70,13 @@ void wv_writeHex(uint16_t value,
                  const uint16_t maxValue);
 
 /*
+ * Returns the number of characters used for displaying a decimal value,
+ *  including decimal point and leading zero(s).
+ */
+uint8_t wv_getDecimalLength(uint16_t maxValue,
+                            uint8_t decimalShift);
+
+/*
  * Writes a decimal value to the writeBuffer at the current cursor position.
  * The value of decimalShift determines where the decimal point is placed,
  *  where 1 means it is shifted 1 digit to the left.

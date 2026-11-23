@@ -89,15 +89,22 @@ void wv_writeHex(uint16_t value,
 }
 
 
+uint8_t wv_getDecimalLength(uint16_t maxValue,
+                            uint8_t decimalShift) {
+    uint8_t numDigits = mu_getNumDigits(maxValue) + 1; // +1 for decimal point
+    if (decimalShift >= numDigits) {
+        numDigits = decimalShift + 2; // extra lead0's after pt
+    }
+    return numDigits;
+}
+
+
 // writes in reverse order, truncates if value does not fit in numDigits
 void wv_writeDecimal(uint16_t value,
                      const uint16_t maxValue,
                      const uint8_t decimalShift,
                      const bool leading0) {
-    uint8_t numDigits = mu_getNumDigits(maxValue) + 1; // +1 for decimal point
-    if (decimalShift >= numDigits) {
-        numDigits = decimalShift + 2; // extra lead0's after pt
-    }
+    uint8_t numDigits = wv_getDecimalLength(maxValue, decimalShift);
     wv_setCursorPosition(CursorPosition + numDigits);
     char fillChar = '0';
     for (uint8_t i = 0; i < numDigits; i++) {

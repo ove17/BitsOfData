@@ -162,6 +162,7 @@ static const BDB_recordT* getRecordDef(const uint8_t tableId,
 
 static const BDB_columnT* getColumnDef(const BDB_recordT* recordDef,
                                        const uint8_t columnId) {
+//    assert(columnId < recordDef->numColumns); FIXME: use custom assert & test for it
     return &recordDef->columns[columnId];
 }
 
@@ -182,18 +183,18 @@ const BDB_columnT* de_getColumnDef(const uint8_t tableId,
 }
 
 
-// returns an alternative columnDef, as defined in BDB_COLUMN_TXT_LIST_COPY
+// returns an alternative columnDef, as defined in BDB_COLUMN_TXT_LIST_REF
 const BDB_columnT* de_getAltColumnDef(const uint8_t tableId,
                                    const uint8_t recordId,
                                    const BDB_columnT* columnDef) {
-    assert(columnDef->colType == BDB_COLUMN_TXT_LIST_COPY);
-    const uint8_t refCol = columnDef->copy.refCol;
-    const uint8_t columnId = columnDef->copy.columnId;
+    assert(columnDef->colType == BDB_COLUMN_TXT_LIST_REF);
+    const uint8_t refCol = columnDef->txtLstRef.refCol;
+    const uint8_t listCol = columnDef->txtLstRef.listCol;
     const BDB_recordT* recordDef = de_getRecordDef(tableId, recordId);
     const uint8_t refTableId = recordDef->columns[refCol].ref.tableId;
     const uint8_t refRecordId = (uint8_t)de_getValue(tableId, recordId, refCol);
     const BDB_recordT* refRecordDef = de_getRecordDef(refTableId, refRecordId);
-    return getColumnDef(refRecordDef, columnId);
+    return getColumnDef(refRecordDef, listCol);
 }
 
 
@@ -238,7 +239,7 @@ uint16_t de_getMaxValue(const uint8_t tableId,
             return rs_getNumRecords(columnDef->ref.tableId) - 1;
         }
     }
-    if (columnDef->colType == BDB_COLUMN_TXT_LIST_COPY) {
+    if (columnDef->colType == BDB_COLUMN_TXT_LIST_REF) {
         if (recordId == 0xFF) return 4; // FIXME ugly hack:
                             // uses max value for import of AMDB - MUST be
                             // read from referenced table
@@ -438,6 +439,7 @@ void de_clearRecordBuffer(const uint8_t tableId) {
 static bool validateDecimalValue(const BDB_columnT* columnDef,
                                  const uint16_t value) {
     return (columnDef->colType != BDB_COLUMN_DECIMAL)
+            || columnDef->dec.step < 2
             || (value - columnDef->minValue) % columnDef->dec.step == 0;
 }
 

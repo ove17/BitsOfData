@@ -43,8 +43,9 @@ static void assertDecimalColumnIsValid(const BDB_columnT* columnDef) {
     assert(columnDef->defaultVal <= columnDef->maxValue);
     assert(columnDef->dec.shift > 0);
     assert(columnDef->dec.shift <= 5); // arbitrary? or practical?
-    const uint8_t step = columnDef->dec.step;
-    assert(step == 1 || step == 2 || step == 5); // NOTE: step == 0 causes div/0
+    uint8_t step = columnDef->dec.step;
+    if (step == 0) step = 1;
+    assert(step == 1 || step == 2 || step == 5);
     // step must not cause remainder:
     assert((columnDef->maxValue - columnDef->minValue) % step == 0);
     assert((columnDef->defaultVal - columnDef->minValue) % step == 0);
@@ -73,20 +74,6 @@ static void assertCharColumnIsValid(const BDB_columnT* columnDef) {
 }
 
 
-static uint8_t getMinNumColumns(const BDB_tableT* tableDef) {
-    uint8_t minNumColumns = 0xFF;
-    const uint8_t numRecDefs = tableDef->numRecordDefs;
-    for (uint8_t recDefId = 0; recDefId < numRecDefs; recDefId++) {
-        const BDB_recordT* recordDef = &tableDef->recordDefs[recDefId];
-        const uint8_t numColumns = recordDef->numColumns;
-        if (numColumns < minNumColumns) {
-            minNumColumns = numColumns;
-        }
-    }
-    return minNumColumns;
-}
-
-
 static void assertChildTableColumnIsValid(const BDB_dbaseDefT* dbaseDef,
                                           const BDB_tableT* tableDef,
                                           const BDB_columnT* columnDef) {
@@ -103,6 +90,20 @@ static void assertChildTableColumnIsValid(const BDB_dbaseDefT* dbaseDef,
 }
 
 
+static uint8_t getMinNumColumns(const BDB_tableT* tableDef) {
+    uint8_t minNumColumns = 0xFF;
+    const uint8_t numRecDefs = tableDef->numRecordDefs;
+    for (uint8_t recDefId = 0; recDefId < numRecDefs; recDefId++) {
+        const BDB_recordT* recordDef = &tableDef->recordDefs[recDefId];
+        const uint8_t numColumns = recordDef->numColumns;
+        if (numColumns < minNumColumns) {
+            minNumColumns = numColumns;
+        }
+    }
+    return minNumColumns;
+}
+
+
 static void assertReferenceColumnIsValid(const BDB_dbaseDefT* dbaseDef,
                                          const BDB_tableT* tableDef,
                                          const BDB_columnT* columnDef) {
@@ -116,9 +117,9 @@ static void assertReferenceColumnIsValid(const BDB_dbaseDefT* dbaseDef,
     } else {
         assert(refTableId < dbaseDef->numTables);
         // make sure the reference column exists in all target record types:
-        //    const BDB_tableT* refTableDef = &dbaseDef->tables[refTableId];
-        //    const uint8_t minNumColumns = getMinNumColumns(refTableDef);
-        //    assert(columnDef->ref.columnId < minNumColumns); TODO: wat moeten we hiermee?
+        const BDB_tableT* refTableDef = &dbaseDef->tables[refTableId];
+        const uint8_t minNumColumns = getMinNumColumns(refTableDef);
+        assert(columnDef->ref.columnId < minNumColumns);
         maxNumRecords = dbaseDef->tables[refTableId].maxNumRecords;
     }
     assert(columnDef->maxValue == maxNumRecords - 1);
@@ -149,24 +150,24 @@ static uint8_t getHighestMaxValue(const BDB_tableT* tableDef,
 }
 
 
-static void assertCopyColumnIsValid(const BDB_dbaseDefT* dbaseDef,
+static void assertListRefColumnIsValid(const BDB_dbaseDefT* dbaseDef,
                                     const BDB_recordT* recordDef,
                                     const BDB_columnT* columnDef) {
     assert(columnDef->minValue == 0);
     assert(columnDef->defaultVal == 0);
     assert(columnDef->maxValue > 0);
 // refCol must be a REFERENCE column in the same table:
-    const uint8_t refColId = columnDef->copy.refCol;
+    const uint8_t refColId = columnDef->txtLstRef.refCol;
     assert(isReferenceColumn(recordDef, refColId));
 // copyPropsCol must be < minNumColumns in the REFERENCED refTable
     const BDB_columnT* refColDef = &recordDef->columns[refColId];
     const uint8_t refTableId = refColDef->ref.tableId;
     const BDB_tableT* refTableDef = &dbaseDef->tables[refTableId];
     uint8_t minNumColumns = getMinNumColumns(refTableDef);
-    assert(columnDef->copy.columnId < minNumColumns);
+    assert(columnDef->txtLstRef.listCol < minNumColumns);
 // maxValue must be highest maxValue in the target column of each var. record def:
     const uint8_t highestMaxValue = getHighestMaxValue(refTableDef,
-                                                       columnDef->copy.columnId);
+                                                       columnDef->txtLstRef.listCol);
     assert(columnDef->maxValue == highestMaxValue);
 }
 
@@ -210,12 +211,31 @@ static void assertTxtListColumnIsValid(const BDB_columnT* columnDef) {
     assert(columnDef->minValue == 0);
     assert(columnDef->maxValue > 0);
     assert(columnDef->defaultVal <= columnDef->maxValue);
-    assert(columnDef->txt.list != NULL);
+    assert(columnDef->txtLst.strings != NULL);
+}
+
+
+static void assertTxtListVirtColumnIsValid(const BDB_dbaseDefT* dbaseDef,
+                                           const BDB_recordT* recordDef,
+                                           const BDB_columnT* columnDef) {
+    assert(columnDef->minValue == 0);
+    assert(columnDef->defaultVal == 0);
+    assert(columnDef->maxValue == 0);
+    assert(columnDef->txtLstVirt.strings != NULL);
+    const uint8_t valCol = columnDef->txtLstVirt.valCol;
+    assert(valCol < recordDef->numColumns);
+    const BDB_colTypeT columnType = recordDef->columns[valCol].colType;
+    assert(columnType != BDB_COLUMN_DECIMAL);
+    assert(columnType != BDB_COLUMN_CHILD_TABLE);
+    assert(columnType != BDB_COLUMN_STRING);
+    assert(columnType != BDB_COLUMN_CHAR);
+    assert(columnType != BDB_COLUMN_TXT_LIST_VIRT);
 }
 
 
 void assertDbaseDefIsValid(const BDB_dbaseDefT* dbaseDef) {
     const uint8_t numTables = dbaseDef->numTables;
+    uint8_t numParentTables = 0;
     for (TableId = 0; TableId < numTables; TableId++) {
         const BDB_tableT* tableDef = &dbaseDef->tables[TableId];
         const uint8_t numRecDefs = tableDef->numRecordDefs;
@@ -240,6 +260,9 @@ void assertDbaseDefIsValid(const BDB_dbaseDefT* dbaseDef) {
                         ASSERT_VALID(!virtualColumnPresent);
                         break;
                     case BDB_COLUMN_CHILD_TABLE :
+                        numParentTables++;
+                        assert(numParentTables <= BDB_MAX_NUM_CHILD_COLUMNS
+                            && "Max number of parent tables exceeded");
                         assertChildTableColumnIsValid(dbaseDef,
                                                       tableDef,
                                                       columnDef);
@@ -257,8 +280,10 @@ void assertDbaseDefIsValid(const BDB_dbaseDefT* dbaseDef) {
                                                    columnDef);
                         virtualColumnPresent = true;
                         break;
-                    case BDB_COLUMN_TXT_LIST_COPY :
-                        assertCopyColumnIsValid(dbaseDef, recordDef, columnDef);
+                    case BDB_COLUMN_TXT_LIST_REF :
+                        assertListRefColumnIsValid(dbaseDef,
+                                                   recordDef,
+                                                   columnDef);
                         ASSERT_VALID(!virtualColumnPresent);
                         break;
                     case BDB_COLUMN_CHAR :
@@ -273,8 +298,10 @@ void assertDbaseDefIsValid(const BDB_dbaseDefT* dbaseDef) {
                         assertTxtListColumnIsValid(columnDef);
                         ASSERT_VALID(!virtualColumnPresent);
                         break;
-                    case BDB_COLUMN_TXT_LIST_CLONE :
-//                        assertTxtListColumnIsValid(columnDef); // FIXME
+                    case BDB_COLUMN_TXT_LIST_VIRT :
+                        assertTxtListVirtColumnIsValid(dbaseDef,
+                                                       recordDef,
+                                                       columnDef);
                         virtualColumnPresent = true;
                         break;
                     default :

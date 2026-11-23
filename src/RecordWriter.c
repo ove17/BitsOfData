@@ -16,13 +16,11 @@
 #include "DbaseEngine.h"
 
 
-#define NOTHING_TO_SKIP 0xFF  // for traversing tokens
+#define NOTHING_TO_SKIP 0xFF
 
 static uint8_t SkipFromTokenId = NOTHING_TO_SKIP;
 static uint8_t SkipToTokenId = 0;
-
 static BDB_recordFieldPropertiesT FieldProps;
-
 static BDB_txtHandlerFunction GetTxtPtr = NULL;
 
 
@@ -34,14 +32,6 @@ BDB_txtHandlerFunction rw_getTxtPtrFn(void) {
 void rw_setTxtPtrFn(BDB_txtHandlerFunction getTxtPtr) {
     GetTxtPtr = getTxtPtr;
 }
-
-
-/* TODO:
- * 1) parse format (without DB) -> tokens
- * 2) use tokens to generate recordString
- * 3) use tokens to generate RecordFieldProperties
- * 4) traverse FieldProperties while editing db record (via app / Maze)
- */
 
 
 static uint8_t getMaxLengthFromTxtList(const uint8_t* const txtList,
@@ -59,23 +49,29 @@ static uint8_t getMaxLengthFromTxtList(const uint8_t* const txtList,
 }
 
 
-static void writeTxtListValue(const BDB_columnT *maxValueColDef,
+/* NOTE: listSize comes from txtListColDef because it cannot be defined in
+ *  valueColumnDef as that is a virtual column in case colType is
+ *  BDB_COLUMN_TXT_LIST_VIRT
+ * It is the responsibility of the caller to make sure valueColDef->maxValue
+ *  matches the size of the list in txtListColDef.
+ */
+static void writeTxtListValue(const BDB_columnT *valueColDef,
                               const BDB_columnT *txtListColDef,
                               const uint16_t value) {
     assert(GetTxtPtr != NULL); // column relies on static text
-    const uint8_t maxValue = (uint8_t)maxValueColDef->maxValue;
-    const uint8_t maxLen = getMaxLengthFromTxtList(txtListColDef->txt.list,
-                                                   maxValue);
+    const uint8_t listSize = (uint8_t)valueColDef->maxValue;
+    const uint8_t maxLen = getMaxLengthFromTxtList(txtListColDef->txtLst.strings,
+                                                   listSize);
     const char* textFromList = NULL;
-    GetTxtPtr(&textFromList, txtListColDef->txt.list[value]);
+    GetTxtPtr(&textFromList, txtListColDef->txtLst.strings[value]);
     wv_writeTxt(textFromList, maxLen);
 }
 
 
 void rw_writeValue(const uint8_t tableId,
-                       const uint8_t recordId,
-                       const uint8_t columnId,
-                       const tl_valuePropT properties) {
+                   const uint8_t recordId,
+                   const uint8_t columnId,
+                   const tl_valuePropT properties) {
     const bool leading0 = properties.leading0;
     const uint16_t value = BDB_getValue(tableId, recordId, columnId);
     const BDB_columnT* columnDef = de_getColumnDef(tableId, recordId, columnId);
@@ -86,7 +82,6 @@ void rw_writeValue(const uint8_t tableId,
             if (properties.asHex) {
                 wv_writeHex(value, maxValue);
             } else if (properties.asPercentage) {
-                const uint16_t maxValue = columnDef->maxValue;
                 wv_writeInteger((100 * value)/maxValue, 100, leading0);
             } else {
                 const bool offset1 = properties.offset1;
@@ -100,33 +95,31 @@ void rw_writeValue(const uint8_t tableId,
             wv_writeDecimal(value, maxValue, columnDef->dec.shift, leading0);
             break;
         }
-
         case BDB_COLUMN_TXT_LIST : {
             writeTxtListValue(columnDef, columnDef, value);
             break;
         }
-        case BDB_COLUMN_TXT_LIST_COPY : {
+        case BDB_COLUMN_TXT_LIST_REF : {
             // write value of the current column, using properties of another
             //  (table, record,) column
             const BDB_columnT* altColumnDef = de_getAltColumnDef(tableId,
-                                                              recordId,
-                                                              columnDef);
+                                                                 recordId,
+                                                                 columnDef);
             writeTxtListValue(altColumnDef, altColumnDef, value);
             break;
         }
-        case BDB_COLUMN_TXT_LIST_CLONE : {
+        case BDB_COLUMN_TXT_LIST_VIRT : {
             // write the value of another column using the properties of the
             //  current column
-            const uint8_t valueColumn = columnDef->clone.valueColumn;
+            const uint8_t valueColumn = columnDef->txtLstVirt.valCol;
             const uint16_t newValue = BDB_getValue(tableId,
                                                    recordId,
                                                    valueColumn);
             const BDB_recordT* recordDef = de_getRecordDef(tableId, recordId);
-            const BDB_columnT * maxValueColDef = &recordDef->columns[valueColumn];
-            writeTxtListValue(maxValueColDef, columnDef, newValue);
+            const BDB_columnT * valueColDef = &recordDef->columns[valueColumn];
+            writeTxtListValue(valueColDef, columnDef, newValue);
             break;
         }
-
         case BDB_COLUMN_CHAR : {
             wv_writeChar((uint8_t)value, columnDef->chr.set);
             break;
@@ -138,9 +131,9 @@ void rw_writeValue(const uint8_t tableId,
             }
             break;
         }
-
         case BDB_COLUMN_CHILD_TABLE : {
-            const uint16_t maxNumRecords = de_getDbaseDef()->tables[value].maxNumRecords;
+            const uint16_t maxNumRecords =
+                                de_getDbaseDef()->tables[value].maxNumRecords;
             const uint8_t numRecords = rs_getNumRecords((uint8_t)value);
             wv_writeInteger(numRecords, maxNumRecords, false);
             break;
@@ -260,6 +253,10 @@ static void writeTokenValue(const tl_tokenT *token,
     const tl_valuePropT *properties = &token->properties;
     const uint8_t columnId = token->value;
     switch(token->valType) {
+        case tl_value_parent_column_id :
+            const uint8_t recId = BDB_getParentRecord(tableId);
+            rw_writeValue(de_getParentTableId(), recId, columnId, *properties);
+            break;
         case tl_value_column_id :
             rw_writeValue(tableId, recordId, columnId, *properties);
             break;
@@ -268,10 +265,6 @@ static void writeTokenValue(const tl_tokenT *token,
             break;
         case tl_value_num_records :
             writeNumRecords(tableId, *properties);
-            break;
-        case tl_value_parent_column_id :
-            const uint8_t recId = BDB_getParentRecord(tableId);
-            rw_writeValue(de_getParentTableId(), recId, columnId, *properties);
             break;
         default :
             break;
@@ -283,8 +276,8 @@ static void writeTokenValue(const tl_tokenT *token,
  * assumes token syntax is correct
  */
 void rw_writeRecordWithFormat(const uint8_t tableId,
-                               const uint8_t recordId,
-                               const char* txtFormat) {
+                              const uint8_t recordId,
+                              const char* txtFormat) {
     tl_tokenT *tokens = tl_parseFormat(txtFormat);
     wv_setCursorPosition(0);
     uint8_t tokenId = 0;
@@ -326,24 +319,189 @@ void rw_writeRecordWithFormat(const uint8_t tableId,
 }
 
 
+static uint8_t maxLengthInTxtList(const BDB_columnT *columnDef) {
+    const uint8_t listSize = (uint8_t)columnDef->maxValue;
+    return getMaxLengthFromTxtList(columnDef->txtLst.strings, listSize);
+}
+
+
+static uint8_t maxLengthInTxtListVirt(const uint8_t tableId,
+                                      const uint8_t recordId,
+                                      const BDB_columnT *columnDef) {
+    const uint8_t columnId = columnDef->txtLstVirt.valCol;
+    const BDB_recordT* recordDef = de_getRecordDef(tableId, recordId);
+    const BDB_columnT * listColDef = &recordDef->columns[columnId];
+    const uint8_t listSize = (uint8_t)listColDef->maxValue;
+    return getMaxLengthFromTxtList(columnDef->txtLstVirt.strings, listSize);
+}
+
+
+static uint8_t maxLengthOfInteger(const BDB_columnT *columnDef) {
+    const uint16_t maxValue = columnDef->maxValue;
+    return mu_getNumDigits(maxValue);
+}
+
+
+static uint8_t maxLengthOfDecimal(const BDB_columnT *columnDef) {
+    const uint16_t maxValue = columnDef->maxValue;
+    const uint8_t shift = columnDef->dec.shift;
+    return wv_getDecimalLength(maxValue, shift);
+}
+
+
+static uint8_t getMaxLenOf(const uint8_t tableId,
+                           const uint8_t recordId,
+                           const uint8_t columnId) {
+    const BDB_columnT* columnDef = de_getColumnDef(tableId, recordId, columnId);
+    switch (columnDef->colType) {
+        case BDB_COLUMN_INTEGER :
+            return maxLengthOfInteger(columnDef);
+        case BDB_COLUMN_STRING :
+            return columnDef->str.length;
+        case BDB_COLUMN_CHAR :
+            return 1;
+        case BDB_COLUMN_DECIMAL :
+            return maxLengthOfDecimal(columnDef);
+        case BDB_COLUMN_TXT_LIST :
+            return maxLengthInTxtList(columnDef);
+        case BDB_COLUMN_TXT_LIST_VIRT :
+            return maxLengthInTxtListVirt(tableId, recordId, columnDef);
+        case BDB_COLUMN_REFERENCE :
+            // reference of reference not allowed
+            break;
+        default :
+            break;
+    }
+    assert(0 && "invalid column type");
+    return 0;
+}
+
+
+static uint8_t maxLengthOfReference(const BDB_columnT *columnDef) {
+    const uint8_t refTabId = columnDef->ref.tableId;
+    const uint8_t refColId = columnDef->ref.columnId;
+    const uint8_t refRecId = 0; // TODO: is this always 0?
+    return getMaxLenOf(refTabId, refRecId, refColId);
+}
+
+
+static void setFieldProps(uint8_t fieldId,
+                          const uint8_t columnId,
+                          const uint8_t cursorPos,
+                          const uint16_t editStep) {
+    FieldProps.fields[fieldId].columnId = columnId;
+    FieldProps.fields[fieldId].cursorPos = cursorPos;
+    FieldProps.fields[fieldId].editStep = editStep;
+}
+
+
+static void processValueToken(const tl_tokenT token,
+                              const uint8_t tableId,
+                              const uint8_t recordId,
+                              uint8_t *fieldId,
+                              uint8_t *cursorPos) {
+    if (token.valType != tl_value_column_id
+            || token.properties.isFixed) {
+        return;
+    }
+    uint8_t columnId = token.value;
+    if (token.properties.isHidden) {
+        setFieldProps(*fieldId, columnId, *cursorPos, 1);
+        *fieldId += 1;
+        return;
+    }
+    const BDB_columnT* columnDef = de_getColumnDef(tableId,
+                                                   recordId,
+                                                   columnId);
+    switch (columnDef->colType) {
+        case BDB_COLUMN_STRING : {
+            const uint8_t maxLen = columnDef->str.length;
+            const uint8_t char0 = columnDef->str.firstChar;
+            for (uint8_t i = 0; i < maxLen; i++) {
+                setFieldProps((*fieldId)++, char0 + i, (*cursorPos)++, 1);
+            }
+            break;
+        }
+        case BDB_COLUMN_CHAR : {
+            setFieldProps((*fieldId)++, columnId, (*cursorPos)++, 1);
+            break;
+        }
+        case BDB_COLUMN_DECIMAL : {
+            const uint8_t maxLen = maxLengthOfDecimal(columnDef);
+            *cursorPos += maxLen - 1;
+            setFieldProps((*fieldId)++, columnId, (*cursorPos)++, 1);
+            break;
+        }
+        case BDB_COLUMN_TXT_LIST : {
+            const uint8_t maxLen = maxLengthInTxtList(columnDef);
+            setFieldProps((*fieldId)++, columnId, *cursorPos, 1);
+            *cursorPos += maxLen;
+            break;
+        }
+        case BDB_COLUMN_TXT_LIST_VIRT : {
+            const uint8_t columnId = columnDef->txtLstVirt.valCol;
+            const uint8_t maxLen = maxLengthInTxtListVirt(tableId, recordId,
+                                                          columnDef);
+            setFieldProps((*fieldId)++, columnId, *cursorPos, 1);
+            *cursorPos += maxLen;
+            break;
+        }
+        case BDB_COLUMN_REFERENCE : {
+            const uint8_t maxLen = maxLengthOfReference(columnDef);
+            setFieldProps((*fieldId)++, columnId, *cursorPos, 1);
+            *cursorPos += maxLen;
+            break;
+        }
+        case BDB_COLUMN_INTEGER : {
+            const uint8_t editPer = token.val.editPer;
+            const uint8_t maxLen = maxLengthOfInteger(columnDef);
+            *cursorPos += maxLen - 1;
+            if (editPer == 0) {
+                setFieldProps((*fieldId)++, columnId, (*cursorPos)++, 1);
+                break;
+            }
+
+            uint8_t numEditPos = maxLen / editPer;
+            const bool remainder = maxLen % editPer;
+            if (remainder) numEditPos++;
+            uint16_t editStep = 1;
+            uint8_t fld = numEditPos;
+            while (fld > 0) { // reversed traversal!
+                fld--;
+                uint8_t cursor = (*cursorPos) -
+                (maxLen - editPer * (fld + 1) + remainder);
+                setFieldProps(*fieldId + fld, columnId, cursor, editStep);
+                editStep *= (editPer == 2) ? 100 : 10;
+            }
+            *cursorPos += 1;
+            *fieldId += numEditPos;
+            break;
+        }
+        case BDB_COLUMN_CHILD_TABLE :
+        default :
+            break;
+    }
+
+}
+
+
 
 /* This function:
- *  - counts number of fields
+ *  - counts number of editable fields
  *  - for each field it determines:
  *      - columnId
  *      - editStep
- *      - cursorPos (TODO)
+ *      - cursorPos
  */
 BDB_recordFieldPropertiesT *rw_getRecordFieldProperties(const uint8_t tableId,
                                                         const uint8_t recordId,
                                                         const char* txtFormat) {
     const tl_tokenT *tokens = tl_parseFormat(txtFormat);
-    uint8_t editableFieldId = 0;
+    uint8_t fieldId = 0;
     uint8_t tokenId = 0;
     uint8_t cursorPos = 0;
     while (tokenId < tl_MAX_NUM_TOKENS) {
         tl_tokenT token = tokens[tokenId];
-        BDB_fieldPropertiesT *fieldProps = &FieldProps.fields[editableFieldId];
         switch(token.type) {
             case tl_invalid :
                 tokenId = tl_MAX_NUM_TOKENS;
@@ -357,64 +515,21 @@ BDB_recordFieldPropertiesT *rw_getRecordFieldProperties(const uint8_t tableId,
                 setBranchToSkip(&tokenId, token, condition);
                 if (condition && !token.properties.isFixed) {
                     const uint8_t columnId = token.value;
-                    fieldProps->columnId = columnId;
-                    fieldProps->editStep = 1;
-                    editableFieldId++;
+                    setFieldProps(fieldId++, columnId, cursorPos, 1);
                 }
                 break;
             }
-            case tl_value : {
-                if (token.valType != tl_value_column_id
-                        || token.properties.isFixed) {
-                    break;
-                }
-                const uint8_t columnId = token.value;
-                const BDB_columnT* columnDef = de_getColumnDef(tableId,
-                                                               recordId,
-                                                               columnId);
-
-                if (columnDef->colType == BDB_COLUMN_STRING) {
-                    const uint8_t len = columnDef->str.length;
-                    const uint8_t char1 = columnDef->str.firstChar;
-                    for (uint8_t i = 0; i < len; i++) {
-                        fieldProps->columnId = char1 + i;
-                        fieldProps->editStep = 1;
-                        fieldProps->cursorPos = cursorPos + i;
-                        editableFieldId++;
-                        fieldProps = &FieldProps.fields[editableFieldId];
-                    }
-                    break;
-                }
-
-                const uint8_t editPer = token.val.editPer;
-                if (editPer == 0) {
-                    fieldProps->columnId = columnId;
-                    fieldProps->editStep = 1;
-                    editableFieldId++;
-                    break;
-                }
-
-                const uint16_t maxValue = columnDef->maxValue;
-                const uint8_t numDigits = mu_getNumDigits(maxValue);
-                const uint8_t numEditPos =
-                            (editPer == 2) ? (numDigits + 1) / 2 : numDigits;
-                uint16_t editStep = 1;
-                uint8_t j = numEditPos;
-                while (j > 0) {
-                    j--;
-                    fieldProps = &FieldProps.fields[editableFieldId + j];
-                    fieldProps->columnId = columnId;
-                    fieldProps->editStep = editStep;
-                    editStep *= (editPer == 2) ? 100 : 10;
-                }
-                editableFieldId += numEditPos;
+            case tl_value :
+                processValueToken(token, tableId, recordId, &fieldId, &cursorPos);
                 break;
-            }
+            case tl_if_rhs : // nothing to process
+                break;
             default :
+                assert(0 && "invalide token type");
                 break;
         }
         tokenId = increaseTokenId(tokenId);
     }
-    FieldProps.numFields = editableFieldId;
+    FieldProps.numFields = fieldId;
     return &FieldProps;
 }
