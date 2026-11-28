@@ -126,8 +126,8 @@ void rw_writeValue(const uint8_t tableId,
         }
         case BDB_COLUMN_STRING : {
             for (uint8_t c = 0; c < columnDef->str.length; c++) {
-                const uint8_t columnId = columnDef->str.firstChar + c;
-                rw_writeValue(tableId, recordId, columnId, properties);
+                const uint8_t charCol = columnDef->str.firstChar + c;
+                rw_writeValue(tableId, recordId, charCol, properties);
             }
             break;
         }
@@ -278,7 +278,7 @@ static void writeTokenValue(const tl_tokenT *token,
 void rw_writeRecordWithFormat(const uint8_t tableId,
                               const uint8_t recordId,
                               const char* txtFormat) {
-    tl_tokenT *tokens = tl_parseFormat(txtFormat);
+    const tl_tokenT *tokens = tl_parseFormat(txtFormat);
     wv_setCursorPosition(0);
     uint8_t tokenId = 0;
     while (tokenId < tl_MAX_NUM_TOKENS) {
@@ -439,10 +439,10 @@ static void processValueToken(const tl_tokenT token,
             break;
         }
         case BDB_COLUMN_TXT_LIST_VIRT : {
-            const uint8_t columnId = columnDef->txtLstVirt.valCol;
+            const uint8_t valCol = columnDef->txtLstVirt.valCol;
             const uint8_t maxLen = maxLengthInTxtListVirt(tableId, recordId,
                                                           columnDef);
-            setFieldProps((*fieldId)++, columnId, *cursorPos, 1);
+            setFieldProps((*fieldId)++, valCol, *cursorPos, 1);
             *cursorPos += maxLen;
             break;
         }

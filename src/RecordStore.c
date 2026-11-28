@@ -67,24 +67,24 @@ typedef struct {
     uint8_t recordSize;
     uint8_t maxNumRecords;
     uint8_t numRecords;
-    uint8_t* recordDataBuffer;
-    uint8_t* recordInUseBitmap;
+    uint8_t *recordDataBuffer;
+    uint8_t *recordInUseBitmap;
 } tableDescriptorT;
 
 
 static uint8_t NumTables = 0;
-static tableDescriptorT* TableCatalog = NULL;
+static tableDescriptorT *TableCatalog = NULL;
 
 
 
-static uint8_t getRecordIndex(const tableDescriptorT* tableRow,
+static uint8_t getRecordIndex(const tableDescriptorT *tableRow,
                               const uint8_t recordId) {
     eeAddress_t eeAddress = tableRow->recordIndexAddress + recordId;
     return eeReadUint8(eeAddress);
 }
 
 
-static void setRecordIndex(const tableDescriptorT* tableRow,
+static void setRecordIndex(const tableDescriptorT *tableRow,
                            const uint8_t recordId,
                            const uint8_t indexValue) {
         eeAddress_t eeAddress = tableRow->recordIndexAddress + recordId;
@@ -92,14 +92,14 @@ static void setRecordIndex(const tableDescriptorT* tableRow,
 }
 
 
-static bool recordIndexAddress(const tableDescriptorT* tableRow,
+static bool recordIndexAddress(const tableDescriptorT *tableRow,
                                  const uint8_t recordId) {
     eeAddress_t eeAddress = tableRow->recordIndexAddress + recordId;
     return eeReadUint8(eeAddress) == NO_RECORD_INDEX;
 }
 
 
-static uint8_t getNumRecordsFromIndex(const tableDescriptorT* tableRow) {
+static uint8_t getNumRecordsFromIndex(const tableDescriptorT *tableRow) {
     for (uint8_t recordId = 0; recordId < tableRow->maxNumRecords; recordId++) {
         if (recordIndexAddress(tableRow, recordId)) {
             return recordId;
@@ -109,7 +109,7 @@ static uint8_t getNumRecordsFromIndex(const tableDescriptorT* tableRow) {
 }
 
 
-static void markRecordInUse(const tableDescriptorT* tableRow,
+static void markRecordInUse(const tableDescriptorT *tableRow,
                             const uint8_t recordId) {
     uint8_t byteIndex = bu_getByteIndex(recordId);
     uint8_t bitMask   = bu_getSingleBitMask(recordId);
@@ -117,7 +117,7 @@ static void markRecordInUse(const tableDescriptorT* tableRow,
 }
 
 
-static void markRecordFree(const tableDescriptorT* tableRow,
+static void markRecordFree(const tableDescriptorT *tableRow,
                            const uint8_t recordId) {
     uint8_t byteIndex = bu_getByteIndex(recordId);
     uint8_t bitMask   = bu_getSingleBitMask(recordId);
@@ -125,7 +125,7 @@ static void markRecordFree(const tableDescriptorT* tableRow,
 }
 
 
-static bool recordIsFree(const tableDescriptorT* tableRow,
+static bool recordIsFree(const tableDescriptorT *tableRow,
                          const uint8_t recordId) {
     uint8_t byteIndex = bu_getByteIndex(recordId);
     uint8_t bitMask   = bu_getSingleBitMask(recordId);
@@ -133,7 +133,7 @@ static bool recordIsFree(const tableDescriptorT* tableRow,
 }
 
 
-static uint16_t getDataAreaSize(const tableDescriptorT* tableRow) {
+static uint16_t getDataAreaSize(const tableDescriptorT *tableRow) {
     return tableRow->recordSize * tableRow->maxNumRecords;
 }
 
@@ -182,9 +182,8 @@ static bool isTableSeparatorByte(const eeAddress_t eeAddress) {
 static void loadTableCatalog(void) {
     if (loadNumTables() != NumTables) return;
     eeAddress_t address = ADDR_TABLE_CATALOG;
-    tableDescriptorT* tableRow;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
-        tableRow = &TableCatalog[tableId];
+        tableDescriptorT *tableRow = &TableCatalog[tableId];
         tableRow->recordIndexAddress = eeReadUint16(address + RECORD_INDEX_OFFSET);
         tableRow->recordDataAddress  = eeReadUint16(address + RECORD_DATA_OFFSET);
         tableRow->recordSize         = eeReadUint8( address + RECORD_SIZE_OFFSET);
@@ -197,9 +196,8 @@ static void loadTableCatalog(void) {
 
 // NOTE: no error checking, system must have plenty of RAM
 static void allocateRecordDataBuffers(void) {
-    tableDescriptorT* tableRow;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
-        tableRow = &TableCatalog[tableId];
+        tableDescriptorT *tableRow = &TableCatalog[tableId];
         tableRow->recordDataBuffer = calloc(tableRow->recordSize, sizeof(uint8_t));
         assert(tableRow->recordDataBuffer != NULL);
     }
@@ -208,9 +206,8 @@ static void allocateRecordDataBuffers(void) {
 
 // NOTE: no error checking, system must have plenty of RAM
 static void allocateRecordInUseBitmap(void) {
-    tableDescriptorT* tableRow;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
-        tableRow = &TableCatalog[tableId];
+        tableDescriptorT *tableRow = &TableCatalog[tableId];
         uint8_t bitmapSize = bu_getNumBytes(tableRow->maxNumRecords);
         tableRow->recordInUseBitmap = calloc(bitmapSize, sizeof(uint8_t));
         assert(tableRow->recordInUseBitmap);
@@ -219,9 +216,8 @@ static void allocateRecordInUseBitmap(void) {
 
 
 static void generateRecordInUseBitmap(void) {
-    tableDescriptorT* tableRow;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
-        tableRow = &TableCatalog[tableId];
+        const tableDescriptorT *tableRow = &TableCatalog[tableId];
         for (uint8_t recordId = 0; recordId < tableRow->numRecords; recordId++) {
             uint8_t offset = getRecordIndex(tableRow, recordId);
             markRecordInUse(tableRow, offset);
@@ -263,9 +259,8 @@ static void generateRecordInUseBitmap(void) {
 static bool isTableCatalogValid(void) {
     if (loadNumTables() != NumTables) return false;
     eeAddress_t address = ADDR_TABLE_CATALOG + NumTables * TABLE_CATALOG_ROW_SIZE + 1;
-    tableDescriptorT* tableRow;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
-        tableRow = &TableCatalog[tableId];
+        const tableDescriptorT *tableRow = &TableCatalog[tableId];
 
         // check recordIndex start address:
         if (tableRow->recordIndexAddress != address) return false;
@@ -334,20 +329,20 @@ static void createTable(const uint8_t tableId,
                         const uint8_t maxNumRecords,
                         const uint8_t recordSize) {
     assertTableExists(tableId);
-    eeAddress_t recordIndexAddress;
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    eeAddress_t recordIdAddress;
     if (tableId > 0) {
-        tableDescriptorT* previousRow = &TableCatalog[tableId-1];
-        recordIndexAddress = previousRow->recordDataAddress
+        const tableDescriptorT *previousRow = &TableCatalog[tableId-1];
+        recordIdAddress = previousRow->recordDataAddress
                              + getDataAreaSize(previousRow) + 1;
     } else {
-        recordIndexAddress = NumTables * TABLE_CATALOG_ROW_SIZE + 2;
+        recordIdAddress = NumTables * TABLE_CATALOG_ROW_SIZE + 2;
     }
-    eeAddress_t recordDataAddress = recordIndexAddress + maxNumRecords + 1;
+    eeAddress_t recordDataAddress = recordIdAddress + maxNumRecords + 1;
     eeAddress_t endByteAddress = recordDataAddress
                                  + (uint16_t)(recordSize * maxNumRecords);
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     assertEeAddressExists(endByteAddress); // NOTE: use disableAssert() for testing end byte algorthm
-    tableRow->recordIndexAddress = recordIndexAddress;
+    tableRow->recordIndexAddress = recordIdAddress;
     tableRow->recordDataAddress = recordDataAddress;
     tableRow->recordSize = recordSize;
     tableRow->maxNumRecords = maxNumRecords;
@@ -374,7 +369,7 @@ uint8_t rs_createTable(const uint8_t maxNumRecords,
 static void storeTableCatalog(void) {
     storeNumTables(NumTables);
     eeAddress_t address = ADDR_TABLE_CATALOG;
-    tableDescriptorT* tableRow = NULL;
+    const tableDescriptorT *tableRow = NULL;
     for (uint8_t tableId = 0; tableId < NumTables; tableId++) {
         tableRow = &TableCatalog[tableId];
         // recordTableList row:
@@ -403,7 +398,7 @@ void rs_commitTables(void) {
 }
 
 
-static eeAddress_t getDataAddress(tableDescriptorT* tableRow,
+static eeAddress_t getDataAddress(const tableDescriptorT *tableRow,
                                   const uint8_t recordId) {
     uint8_t offset = getRecordIndex(tableRow, recordId);
     return tableRow->recordDataAddress + offset * tableRow->recordSize;
@@ -412,18 +407,18 @@ static eeAddress_t getDataAddress(tableDescriptorT* tableRow,
 
 void rs_setRawRecord(const uint8_t tableId,
                      const uint8_t recordId,
-                     uint8_t* rawRecord) {
+                     const uint8_t *rawRecord) {
     assertRecordExists(tableId, recordId);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    const tableDescriptorT *tableRow = &TableCatalog[tableId];
     eeAddress_t eeAddress = getDataAddress(tableRow, recordId);
     eeWriteUint8Array(eeAddress, rawRecord, tableRow->recordSize);
 }
 
 
-const uint8_t* rs_getRawRecord(const uint8_t tableId,
+const uint8_t *rs_getRawRecord(const uint8_t tableId,
                                const uint8_t recordId) {
     assertRecordExists(tableId, recordId);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     eeAddress_t eeAddress = getDataAddress(tableRow, recordId);
     eeReadUint8Array(eeAddress, tableRow->recordDataBuffer, tableRow->recordSize);
     return tableRow->recordDataBuffer;
@@ -431,7 +426,7 @@ const uint8_t* rs_getRawRecord(const uint8_t tableId,
 
 
 // close gap in recordIndex for deleting a record
-static void shiftRecordIndexDown(tableDescriptorT* tableRow,
+static void shiftRecordIndexDown(const tableDescriptorT *tableRow,
                                  const uint8_t recordId) {
     for (uint8_t rec = recordId; rec < tableRow->numRecords; rec++) {
         eeAddress_t eeAddress = tableRow->recordIndexAddress + rec;
@@ -447,7 +442,7 @@ static void shiftRecordIndexDown(tableDescriptorT* tableRow,
 void rs_deleteRecord(const uint8_t tableId,
                      const uint8_t recordId) {
     assertRecordExists(tableId, recordId);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     markRecordFree(tableRow, recordId);
     shiftRecordIndexDown(tableRow, recordId);
     tableRow->numRecords--;
@@ -456,7 +451,7 @@ void rs_deleteRecord(const uint8_t tableId,
 
 uint8_t rs_deleteAllRecords(const uint8_t tableId) {
     assertTableExists(tableId);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     for (uint8_t recordId = 0; recordId < tableRow->maxNumRecords; recordId++) {
         setRecordIndex(tableRow, recordId, NO_RECORD_INDEX);
         markRecordFree(tableRow, recordId);
@@ -469,7 +464,7 @@ uint8_t rs_deleteAllRecords(const uint8_t tableId) {
 
 // make space in recordIndex for inserting a new record
 // NOTE: if record == 255 (-1), nothing happens!
-static void shiftRecordIndexUp(tableDescriptorT* tableRow,
+static void shiftRecordIndexUp(const tableDescriptorT *tableRow,
                                const uint8_t record) {
     for (uint8_t rec = tableRow->numRecords - 1; rec > record; rec--) {
         eeAddress_t eeAddress = tableRow->recordIndexAddress + rec;
@@ -479,7 +474,7 @@ static void shiftRecordIndexUp(tableDescriptorT* tableRow,
 }
 
 
-static uint8_t getNextFreeRecord(tableDescriptorT* tableRow) {
+static uint8_t getNextFreeRecord(const tableDescriptorT *tableRow) {
     for (uint8_t rec = 0; rec < tableRow->maxNumRecords; rec++) {
         if (recordIsFree(tableRow, rec)) {
             return rec;
@@ -489,7 +484,7 @@ static uint8_t getNextFreeRecord(tableDescriptorT* tableRow) {
 }
 
 
-static uint8_t insertRecordAt(tableDescriptorT* tableRow,
+static uint8_t insertRecordAt(tableDescriptorT *tableRow,
                               const uint8_t index) {
     if (tableRow->numRecords >= tableRow->maxNumRecords) {
         return MAX_NUM_RECORDS_REACHED;
@@ -508,7 +503,7 @@ static uint8_t insertRecordAt(tableDescriptorT* tableRow,
 
 uint8_t rs_appendRecord(const uint8_t tableId) {
     assertTableExists(tableId);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     return insertRecordAt(tableRow, tableRow->numRecords);
 }
 
@@ -516,6 +511,6 @@ uint8_t rs_appendRecord(const uint8_t tableId) {
 uint8_t rs_insertRecordAfter(const uint8_t tableId,
                              const uint8_t record) {
     assertRecordExists(tableId, record);
-    tableDescriptorT* tableRow = &TableCatalog[tableId];
+    tableDescriptorT *tableRow = &TableCatalog[tableId];
     return insertRecordAt(tableRow, record + 1);
 }

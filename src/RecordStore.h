@@ -124,7 +124,7 @@ uint8_t rs_deleteAllRecords(const uint8_t tableId);
  */
 void rs_setRawRecord(const uint8_t tableId,
                      const uint8_t recordId,
-                     uint8_t* rawRecord);
+                     const uint8_t* rawRecord);
 
 /*
  * Copies the record data from EE to the data buffer.

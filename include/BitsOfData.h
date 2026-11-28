@@ -1,5 +1,8 @@
 /* BitsOfData.h
  *
+ * TODO: test assertions with test/testInclude/assert.h
+ * TODO: document DbaseEngine.h
+ *
  * Public API of BitsOfData:
  * A simple embedded database.
  *
@@ -17,8 +20,8 @@
  *
  * All API calls require valid identifiers. Invalid tableId, recordId or
  *  columnId values are considered programming errors and will trigger an
- *  assert (by design). NOTE that invalid here also goes for records that do
- *  not exist.
+ *  assert (by design). NOTE that invalid here also means records which may
+ *  have a valid recordId, but do not exist.
  */
 
 #ifndef BITS_OF_DATA_H

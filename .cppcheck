@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<project version="1">
+    <paths>
+        <dir name="src"/>
+        <dir name="utils"/>
+    </paths>
+    <exclude>
+        <path name="test"/>
+    </exclude>
+</project>

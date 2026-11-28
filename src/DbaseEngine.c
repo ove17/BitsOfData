@@ -68,7 +68,7 @@ void de_storeRecordBuffer(const uint8_t tableId) {
 
 
 void de_writeRecordBufferIfDirty(const uint8_t tableId) {
-    recordBufferT* recordBuffer = &RecordBuffers[tableId];
+    const recordBufferT* recordBuffer = &RecordBuffers[tableId];
     if (recordBuffer->isModified) {
         de_storeRecordBuffer(tableId);
     }
@@ -185,8 +185,8 @@ const BDB_columnT* de_getColumnDef(const uint8_t tableId,
 
 // returns an alternative columnDef, as defined in BDB_COLUMN_TXT_LIST_REF
 const BDB_columnT* de_getAltColumnDef(const uint8_t tableId,
-                                   const uint8_t recordId,
-                                   const BDB_columnT* columnDef) {
+                                      const uint8_t recordId,
+                                      const BDB_columnT* columnDef) {
     assert(columnDef->colType == BDB_COLUMN_TXT_LIST_REF);
     const uint8_t refCol = columnDef->txtLstRef.refCol;
     const uint8_t listCol = columnDef->txtLstRef.listCol;
@@ -367,7 +367,7 @@ static void setColumnsToDefaultValue(const uint8_t tableId,
 
 
 void de_setRecordToDefaultValues(const uint8_t tableId,
-                                     const uint8_t recordId) {
+                                 const uint8_t recordId) {
     BDB_tableT tableDef = DbaseDef->tables[tableId];
     BDB_recordT recordDef = tableDef.recordDefs[0]; // default is always 1st def
     setColumnsToDefaultValue(tableId, recordId, 0, &recordDef);
@@ -483,8 +483,8 @@ static bool validateRecord(const uint8_t tableId,
 
 // returns true if data was valid
 bool de_copyAndValidateRecordDataToBuf(const uint8_t tableId,
-                                    const uint8_t recordId,
-                                    const uint16_t *data) {
+                                       const uint8_t recordId,
+                                       const uint16_t *data) {
     copyDataToRecordBuffer(tableId, recordId, data);
     return validateRecord(tableId, recordId, data);
 }
@@ -497,8 +497,8 @@ bool de_copyAndValidateRecordDataToBuf(const uint8_t tableId,
  *  straight from RecordBuffers[tableId].columns[refColumId]
  */
 void de_resolveVirtualColumn(uint8_t *tableId,
-                          uint8_t *recordId,
-                          uint8_t *columnId) {
+                             uint8_t *recordId,
+                             uint8_t *columnId) {
     const BDB_recordT* recordDef = de_getRecordDef(*tableId, *recordId);
     const BDB_columnT* columnDef = getColumnDef(recordDef, *columnId);
     uint8_t refColumnId = columnDef->virt.refCol; // columnId of REFERENCE COLUMN
@@ -529,10 +529,9 @@ uint16_t de_getBufferedValue(const uint8_t tableId,
 }
 
 
-
 uint16_t de_getValue(const uint8_t tableId,
-                      const uint8_t recordId,
-                      const uint8_t columnId) {
+                     const uint8_t recordId,
+                     const uint8_t columnId) {
     const BDB_columnT* columnDef = de_getColumnDef(tableId, recordId, columnId);
     if (columnDef->colType == BDB_COLUMN_VIRTUAL) {
         uint8_t virtTable = tableId;

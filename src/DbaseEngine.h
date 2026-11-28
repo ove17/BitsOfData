@@ -1,6 +1,6 @@
 // DbaseEngine.h
 /*
- * TODO: document functions
+ * TODO: document each function
  *
  */
 

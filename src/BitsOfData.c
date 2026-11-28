@@ -99,6 +99,7 @@ typedef bool (*operatorFunction)(const uint8_t tableId,
                                  const uint8_t refRecordId);
 
 
+// TODO: does this belong here? Should this be in the engine?
 static bool forEachReference(const uint8_t refTableId,
                              const uint8_t refRecordId,
                              operatorFunction operation) {
@@ -373,7 +374,7 @@ char* BDB_getWriteBuffer(void) {
 
 
 // takes startposition for writing value and returns the next empty position
-// TODO: check properties (what about other ones?)
+// TODO: check properties (what about other properties?)
 uint8_t BDB_writeValue(const uint8_t tableId,
                        const uint8_t recordId,
                        const uint8_t columnId,
