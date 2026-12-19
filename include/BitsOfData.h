@@ -29,7 +29,9 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+
 #include "BitsOfDataTypes.h"
+#include "CharTypes.h"
 
 /*
  * Callback used to translate a text ID into a string.
@@ -45,7 +47,8 @@
  * Returns:
  *   the length of the returned string
  */
-typedef uint8_t (*BDB_txtHandlerFunction)(const char** outStr, uint8_t txtId);
+typedef uint8_t (*BDB_txtHandlerFunction)(const char8 **outStr,
+										  uint8_t txtId);
 
 /*
  * Opens an existing database or creates a new one if none exists.
@@ -56,12 +59,16 @@ typedef uint8_t (*BDB_txtHandlerFunction)(const char** outStr, uint8_t txtId);
  *
  * The caller must provide:
  *   - dbaseDef: schema and presentation definition
+ *   - writeBuffer: a pointer to a writable text buffer
+ * 	 - bufferSize: the length of the buffer
  *   - txtHandler: callback translating txtId values to strings
  *
  * In debug builds (when NDEBUG is not defined), the schema is
  * validated and an assertion is triggered if it is invalid.
  */
 bool BDB_openDataBase(const BDB_dbaseDefT* dbaseDef,
+					  char8 *writeBuffer,
+					  const uint8_t bufferSize,
 					  BDB_txtHandlerFunction txtHandler);
 
 /*
@@ -81,10 +88,15 @@ void BDB_closeDataBase(void);
 uint8_t BDB_getNumRecords(const uint8_t tableId);
 
 /*
+ * Returns true if this table supports multiple record types.
+ */
+bool BDB_hasVariableRecordType(const uint8_t tableId);
+
+/*
  * Returns false if the actual number of records is < than
  * 	the maximum defined in the schema.
  */
-bool BDB_canRecordBeAdded(const int8_t tableId);
+bool BDB_canRecordBeAdded(const uint8_t tableId);
 
 /*
  * Inserts a new record after the one with recordId, shifting
@@ -93,7 +105,7 @@ bool BDB_canRecordBeAdded(const int8_t tableId);
  * On success it increases the actual number of records by 1 and
  * 	sets its columns to the defaults as defined by the schema.
  */
-bool BDB_insertRecordAfter(const int8_t tableId,
+bool BDB_insertRecordAfter(const uint8_t tableId,
 						   const uint8_t recordId);
 
 /*
@@ -127,7 +139,7 @@ bool BDB_deleteRecord(const uint8_t tableId,
  *	change when other records are accessed.
  */
 const uint16_t* BDB_getRecord(const uint8_t tableId,
-						const uint8_t recordId);
+							  const uint8_t recordId);
 
 /*
  * Copies data into the table's record buffer.
@@ -257,6 +269,7 @@ uint8_t BDB_getChildTable(const uint8_t recordId);
 // presentation:
 // =============
 
+
 /*
  * Returns a pointer to the database write buffer.
  * The buffer size is defined by maxStringBufferSize in the database schema
@@ -267,9 +280,24 @@ uint8_t BDB_getChildTable(const uint8_t recordId);
  * The pointer remains valid until BDB_closeDataBase().
  * The contents may be overwritten by subsequent write operations.
  *
+ *
  * The buffer is shared and mutable by design.
+ *
  */
-char* BDB_getWriteBuffer(void);
+char8 *BDB_getWriteBuffer(void);
+
+/*
+ * Writes a format string without database values to the write buffer.
+ * Only non-db tokens may be used.
+ *
+ * This operation overwrites the entire write buffer. Any previous content is
+ *  discarded. The resulting string is padded with spaces, if necessary, to
+ *  fill the entire buffer.
+ *
+ * The output format is defined by BDB_recordT.txtFormat in BDB_recordT (see
+ *  BitsOfDataTypes.h).
+ */
+void BDB_writeFormatWithId(const uint8_t fmtId);
 
 
 /*

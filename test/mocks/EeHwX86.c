@@ -95,6 +95,16 @@ eeAddress_t eeGetSize(void) {
 }
 
 
+uint8_t eeGetMajorFirmwareVersion(void) {
+    return 12;
+}
+
+
+uint8_t eeGetMinorFirmwareVersion(void) {
+    return 34;
+}
+
+
 /////  TESTING FUNCTIONS ONLY:
 
 

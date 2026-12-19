@@ -215,8 +215,7 @@ static void assertTxtListColumnIsValid(const BDB_columnT* columnDef) {
 }
 
 
-static void assertTxtListVirtColumnIsValid(const BDB_dbaseDefT* dbaseDef,
-                                           const BDB_recordT* recordDef,
+static void assertTxtListVirtColumnIsValid(const BDB_recordT* recordDef,
                                            const BDB_columnT* columnDef) {
     assert(columnDef->minValue == 0);
     assert(columnDef->defaultVal == 0);
@@ -299,8 +298,7 @@ void assertDbaseDefIsValid(const BDB_dbaseDefT* dbaseDef) {
                         ASSERT_VALID(!virtualColumnPresent);
                         break;
                     case BDB_COLUMN_TXT_LIST_VIRT :
-                        assertTxtListVirtColumnIsValid(dbaseDef,
-                                                       recordDef,
+                        assertTxtListVirtColumnIsValid(recordDef,
                                                        columnDef);
                         virtualColumnPresent = true;
                         break;

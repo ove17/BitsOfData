@@ -64,8 +64,15 @@
  * {^i}         String representation of column i in the parent table, record
  *               of the current table, no pre- or postfixes allowed
  *
+ * {>}           String representation of the major firmware version
+ * {<}           String representation of the minor firmware version
+ *          Allowed prefixes:
+ *               None
+ *
+ *
  * {@} TODO        string representation of a custom value provided by the caller
- *                  through char* fmt and uint8* value? how? array necessary? single value?
+ *                  through char* fmt and uint8* value? how? array necessary?
+ *                  single value?
  *
  * {?&i}        Starts a conditional expression, evaluates to false if the
  *               column value == 0, false otherwise. By default the column

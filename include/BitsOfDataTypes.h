@@ -324,7 +324,6 @@ typedef struct {
 typedef struct {
     uint8_t numTables;
     const BDB_tableT* tables;
-    uint8_t maxStringBufferSize; // for writeRecord (etc.) functions
 } BDB_dbaseDefT;
 
 

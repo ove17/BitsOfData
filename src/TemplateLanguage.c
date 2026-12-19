@@ -7,6 +7,7 @@
 
 #include "TemplateLanguage.h"
 #include "OperatorUtils.h"
+#include "CharTypes.h"
 
 #define NOT_IN_IF_TAG 0xFF
 #define RESET_TEXT_PARSER '\xFF'
@@ -15,11 +16,13 @@
 //TODO: consider if this should be input (including MAX_NUM_TOKENS)
 static tl_tokenT Tokens[tl_MAX_NUM_TOKENS];
 
-enum {
+// states:
+typedef enum {
     plain_text,
     checkIfTag,
     tag_prefix,
     main_tag,
+    version_tag,
     column_id,
     record_id,
     num_records,
@@ -29,7 +32,7 @@ enum {
     if_tag_right_hand_side,
     else_tag,
     endif_tag
-};
+} tlTokenStateT;
 
 
 static inline bool isNumber(const char c) {  // TODO: to utils
@@ -128,14 +131,14 @@ static void clearIfLhs(const uint8_t tokenId) {
 }
 
 
-tl_tokenT *tl_parseFormat(const char *formatString) {
+tl_tokenT *tl_parseFormat(const char8 *formatString) {
     ou_operatorT operator = ou_invalid_operator;
     uint8_t value = 0;
     uint8_t tokenId = 0;
     uint8_t iftokenId = NOT_IN_IF_TAG;
     tl_tokenTypeT tokenType = tl_invalid;
     Tokens[0].type = tl_invalid;
-    uint8_t state = plain_text;
+    tlTokenStateT state = plain_text;
     parseText(&tokenId, RESET_TEXT_PARSER, 0);
 
     for (uint8_t i = 0; formatString[i] != '\0'; i++) {
@@ -172,9 +175,6 @@ tl_tokenT *tl_parseFormat(const char *formatString) {
                     case 'o' :
                         Tokens[tokenId].properties.leading0 = true;
                         break;
-/*                    case 'x' :
-                        Tokens[tokenId].properties.asHex = true;
-                        break;*/
                     case 'h' :
                         Tokens[tokenId].properties.isHidden = true;
                         break;
@@ -223,6 +223,22 @@ tl_tokenT *tl_parseFormat(const char *formatString) {
                                 && !Tokens[tokenId].properties.leading0);
                         state = parent_column_id;
                         break;
+                    case '>' : // major version
+                        state = version_tag;
+                        // intentional fall through
+                    case '<' : // minor version
+                        assert(formatString[i - 1] == '{'
+                                && "invalid character before FW_VERSION tag");
+                        assert(formatString[i + 1] == '}'
+                                && "invalid character after FW VERSION tag");
+                        tl_valueTypeT valType = tl_value_version_minor;
+                        if (state == version_tag) {
+                            valType = tl_value_version_major;
+                        }
+                        storeValue(&tokenId, tl_value, valType, 0);
+                        i++; // skip closing brace
+                        state = plain_text;
+                        break;
                     case ':' :
                     case ';' :
                         assert(iftokenId != NOT_IN_IF_TAG
@@ -244,7 +260,10 @@ tl_tokenT *tl_parseFormat(const char *formatString) {
                 switch(chr) {
                     case '}' :
                         storeOperatorIfValid(tokenId, operator);
-                        storeValue(&tokenId, tokenType, tl_value_column_id, value);
+                        storeValue(&tokenId,
+                                   tokenType,
+                                   tl_value_column_id,
+                                   value);
                         state = plain_text;
                         break;
                     case '+' :
@@ -282,8 +301,11 @@ tl_tokenT *tl_parseFormat(const char *formatString) {
                     case '<' :
                     case '!' :
                         assert(tokenType == tl_if_lhs);
-                        storeValue(&tokenId, tl_if_lhs, tl_value_column_id, value);
-                        operator = ou_getOperator(&formatString[i]);
+                        storeValue(&tokenId,
+                                   tl_if_lhs,
+                                   tl_value_column_id,
+                                   value);
+                        operator = ou_getOperator((const char *)&formatString[i]);
                         assert(operator != ou_invalid_operator);
                         if (ou_getOperatorLength(operator) == 2) {
                             i++; // skip 2nd operator char

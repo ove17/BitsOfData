@@ -28,13 +28,13 @@ TEST_GROUP(TemplateLanguage) {
 
 TEST(TemplateLanguage,
      parsingEmptyString_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat(""));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("")));
 }
 
 
 TEST(TemplateLanguage,
      parsing256charString_triggersAnAssert) {
-    char str[257];
+    char8 str[257];
     memset(str, 'A', 256);
     str[256] = '\0';
     CHECK_THROWS(AssertionFailure, tl_parseFormat(str));
@@ -44,32 +44,32 @@ TEST(TemplateLanguage,
 TEST(TemplateLanguage,
      parsingMaxNumTokensPlus1_triggersAnAssert) {
     CHECK_THROWS(AssertionFailure,
-        tl_parseFormat("{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}t{&1}")
-    );
+        tl_parseFormat(STR8(
+                    "{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}t{&1}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId256_triggersAnAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&256}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&256}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingTwoConsecutiveOpeningTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{{&1}b"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{{&1}b")));
 }
 
 
 TEST(TemplateLanguage,
       parsingOpeningTagWithoutClosingTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{&1"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{&1")));
 }
 
 
 TEST(TemplateLanguage,
       parsingTwoConsecutiveClosingTags_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{&1}}b"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{&1}}b")));
 }
 
 
@@ -78,100 +78,100 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
       parsingColumnId_withHiddenAndFixed_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{hf&0}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{fh&0}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{hf&0}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{fh&0}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingColumnId_withHiddenAndOffset1_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h&0+}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h&0+}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingColumnId_withHexAndOffset1_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0+x}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0+x}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlashAndHex_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0x/1}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0x/1}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlashAndHidden_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h&0/1}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h&0/1}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlashAndFixed_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{f&0/1}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{f&0/1}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlash0_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/0}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/0}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlash3_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/3}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/3}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withSlash_withoutNumber_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPlusAfterSlash_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/1+}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/1+}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withAnyCharAfterSlash1or2_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/11}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/10}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0/1/}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/11}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/10}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0/1/}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercentageAndHex_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0x%}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0x%}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercentageAndOffset1_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0+%}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0+%}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercentageAndHidden_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h&0%}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h&0%}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercentageAndSlash_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0%/1}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0%/1}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withAnyValidCharAfterPercentage_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{&0%0}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{&0%0}")));
 }
 
 
@@ -180,13 +180,13 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingTextWithStrayClosingBrace_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("abc}def"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("abc}def")));
 }
 
 
 TEST(TemplateLanguage,
       parsingTextWithlastClosingBrace_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("abcdef}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("abcdef}")));
 }
 
 
@@ -195,57 +195,57 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
       parsingIfLhs_withPercentage_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&0%}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&0%}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIfLhs_withSlashPostfix_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&0/1}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&0/1}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIfLhs_withPrefixBeforeQuestionmark_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{f?&1}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{f?&1}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIfLhs_withAnyPrefixOtherThanFixed_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?o&1}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1x}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?h&1}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?o&1}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1x}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?h&1}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIf_withNestedIfInTrueSection_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{?&3}c{:}d{;}e"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{?&3}c{:}d{;}e")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIf_withNestedIfInFalseSection_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{:}d{?&3}c{;}e"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{:}d{?&3}c{;}e")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIfWithTwoEndifs_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{;}c{;}d"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{;}c{;}d")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIfWithTwoElses_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{:}c{:}d{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{:}c{:}d{;}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIfWithoutEndif_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{&1}c"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{&1}c")));
 }
 
 
@@ -254,19 +254,19 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingElseWithoutIf_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{:}b"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{:}b")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withPostfixInElseTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1>23}a{:+}b{;}C"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1>23}a{:+}b{;}C")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withPrefixInElseTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1>23}a{o:}b{;}C"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1>23}a{o:}b{;}C")));
 }
 
 
@@ -275,25 +275,25 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingEndIfWithoutIf_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{;}b"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{;}b")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIfWithElseWithoutEndif_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("a{?&1>23}b{:}c"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("a{?&1>23}b{:}c")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withPostfixInEndIfTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1>23}a{:}b{;+}C"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1>23}a{:}b{;+}C")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withPrefixInEndIfTag_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1>23}a{:}b{o;}C"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1>23}a{:}b{o;}C")));
 }
 
 
@@ -302,57 +302,57 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
       parsingIfRhs_withSlashPostfix_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==&3/1}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==&3/1}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withInvalidTagInRhs_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==^2}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==*2}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==^2}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==*2}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withPostfixInRhsLiteral_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==2+}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==12x}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==2+}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==12x}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withAnyPrefixInRhsLiteral_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==o12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==h12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==f12}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==o12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==h12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==f12}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIf_withHexPostfixInRhsRecordId_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==#12x}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==#12x}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withAnyPrefixInRhsRecordId_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==o#12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==h#12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==f#12}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==o#12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==h#12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==f#12}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingIf_withHexPostfixInRhsColumnId_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==&12x}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==&12x}a{;}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingIf_withAnyPrefixInRhsColumnIdId_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==o&12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==h&12}a{;}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{?&1==f&12}a{;}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==o&12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==h&12}a{;}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{?&1==f&12}a{;}")));
 }
 
 
@@ -361,15 +361,15 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingNumRecords_withPostfixPlusOrHex_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{*x}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{*+}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{*x}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{*+}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingNumRecords_withAnyPrefixOtherThanLeading0_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h*}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{f*}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h*}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{f*}")));
 }
 
 
@@ -378,14 +378,14 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingNumRecords_withPostfixHex_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{#x}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{#x}")));
 }
 
 
 TEST(TemplateLanguage,
       parsingRecordId_withAnyPrefixOtherThanLeading0_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h#}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{f#}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h#}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{f#}")));
 }
 
 
@@ -394,16 +394,16 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
       parsingParentColumnId_withAnyPrefix_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{o^}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{h^}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{f^}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{o^}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{h^}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{f^}")));
 }
 
 
 TEST(TemplateLanguage,
      parsingParentColumnId_withPostfixPlusOrHex_triggersAssert) {
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{^+}"));
-    CHECK_THROWS(AssertionFailure, tl_parseFormat("{^x}"));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{^+}")));
+    CHECK_THROWS(AssertionFailure, tl_parseFormat(STR8("{^x}")));
      }
 
 
@@ -412,7 +412,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsing255charString_succeeds) {
-    char str[256];
+    char8 str[256];
     memset(str, 'A', 255);
     str[255] = '\0';
     tl_tokenT *result = tl_parseFormat(str);
@@ -423,7 +423,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingPlainText_returnsTokenWithPlainText) {
-    tl_tokenT *result = tl_parseFormat("text:*&");
+    tl_tokenT *result = tl_parseFormat(STR8("text:*&"));
     BYTES_EQUAL(0, result[0].text.start);
     BYTES_EQUAL(7, result[0].text.length);
 }
@@ -431,21 +431,21 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingPlainText_returnsTokenWithTokenTypeTEXT) {
-    tl_tokenT *result = tl_parseFormat("text:*&");
+    tl_tokenT *result = tl_parseFormat(STR8("text:*&"));
     BYTES_EQUAL(tl_text, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingPlainText_returnsTokenWithValueTypeNONE) {
-    tl_tokenT *result = tl_parseFormat("text:*&");
+    tl_tokenT *result = tl_parseFormat(STR8("text:*&"));
     BYTES_EQUAL(tl_value_none, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingPlainTextAfterColumnId_returnsTokenWithPlainText_andTokenTypeTEXT) {
-    tl_tokenT *result = tl_parseFormat("{&3}TXT");
+    tl_tokenT *result = tl_parseFormat(STR8("{&3}TXT"));
     BYTES_EQUAL(4, result[1].text.start);
     BYTES_EQUAL(3, result[1].text.length);
     BYTES_EQUAL(tl_text, result[1].type);
@@ -454,10 +454,29 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingPlainTextBeforeColumnId_returnsTokenWithPlainText_andTokenTypeTEXT) {
-    tl_tokenT *result = tl_parseFormat("@#{&8}");
+    tl_tokenT *result = tl_parseFormat(STR8("@#{&8}"));
     BYTES_EQUAL(0, result[0].text.start);
     BYTES_EQUAL(2, result[0].text.length);
     BYTES_EQUAL(tl_text, result[0].type);
+}
+
+
+// FW_VERSION
+
+
+TEST(TemplateLanguage,
+     parsingFwVerMajor_returnsTokenWithFwVerMajor) {
+    tl_tokenT *result = tl_parseFormat(STR8("{>}"));
+    BYTES_EQUAL(tl_value, result[0].type);
+    BYTES_EQUAL(tl_value_version_major, result[0].valType);
+}
+
+
+TEST(TemplateLanguage,
+     parsingFwVerMajor_returnsTokenWithFwVerMinor) {
+    tl_tokenT *result = tl_parseFormat(STR8("{<}"));
+    BYTES_EQUAL(tl_value, result[0].type);
+    BYTES_EQUAL(tl_value_version_minor, result[0].valType);
 }
 
 
@@ -466,49 +485,50 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId0_returnsTokenWithColumnId0) {
-    tl_tokenT *result = tl_parseFormat("{&0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&0}"));
     BYTES_EQUAL(0, result[0].value);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_returnsTokenWithTokenTypeVALUE) {
-    tl_tokenT *result = tl_parseFormat("{&0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&0}"));
     BYTES_EQUAL(tl_value, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_returnsTokenWithTokenValueTypeCOLUMN_ID) {
-    tl_tokenT *result = tl_parseFormat("{&0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&0}"));
     BYTES_EQUAL(tl_value_column_id, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingSingleToken_setsSecondTokenToTypeINVALID) {
-    tl_tokenT *result = tl_parseFormat("{&5}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&5}"));
     BYTES_EQUAL(tl_invalid, result[1].type);
 }
 
 
 TEST(TemplateLanguage,
      parsing2valueTokens_sets3rdTokenToTypeINVALID) {
-    tl_tokenT *result = tl_parseFormat("{&5}{&2}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&5}{&2}"));
     BYTES_EQUAL(tl_invalid, result[2].type);
 }
 
 
 TEST(TemplateLanguage,
      parsing2ndTokenAsTxt_sets3rdTokenToTypeINVALID) {
-    tl_tokenT *result = tl_parseFormat("{&5}txt");
+    tl_tokenT *result = tl_parseFormat(STR8("{&5}txt"));
     BYTES_EQUAL(tl_invalid, result[2].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingMaxMinus1tokens_setsLastPlus1TokenToTypeINVALID) {
-    const char *str = "t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t";
+    const char8 *str = (const char8 *)
+                            "t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t";
     tl_tokenT *result = tl_parseFormat(str);
     BYTES_EQUAL(tl_invalid, result[19].type);
 }
@@ -516,7 +536,8 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingMaxNumTokens_setsLastTokenToTypetl_value) {
-    const char *str = "t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}";
+    const char8 *str = (const char8 *)
+                        "t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}";
     tl_tokenT *result = tl_parseFormat(str);
     BYTES_EQUAL(5, result[19].value);
     BYTES_EQUAL(tl_value, result[19].type);
@@ -525,7 +546,8 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingMaxNumTokens_setsLastTokenToTypetl_text) {
-    const char *str = "{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}t";
+    const char8 *str = (const char8 *)
+                        "{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&0}t{&5}t";
     tl_tokenT *result = tl_parseFormat(str);
     BYTES_EQUAL(49, result[19].text.start);
     BYTES_EQUAL(tl_text, result[19].type);
@@ -534,21 +556,21 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId1_returnsTokenWithColumnId1) {
-    tl_tokenT *result = tl_parseFormat("{&1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&1}"));
     BYTES_EQUAL(1, result[0].value);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId255_returnsTokenWithColumnId255) {
-    tl_tokenT *result = tl_parseFormat("{&255}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&255}"));
     BYTES_EQUAL(255, result[0].value);
 }
 
 
 TEST(TemplateLanguage,
      parsingTwoColumns_returnsArrayWithTwoTokens) {
-    tl_tokenT *result = tl_parseFormat("{&5}{&2}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&5}{&2}"));
     BYTES_EQUAL(5, result[0].value);
     BYTES_EQUAL(2, result[1].value);
 }
@@ -556,7 +578,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_PlainText_ColumnId_returnsVALUEasLastTokenType) {
-    tl_tokenT *result = tl_parseFormat("{&3}@#{&8}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&3}@#{&8}"));
     BYTES_EQUAL(tl_value, result[2].type);
 }
 
@@ -566,23 +588,23 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withLeading0_returnsTokenValueWithLeading0) {
-    tl_tokenT *result = tl_parseFormat("{o&1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&1}"));
     CHECK_TRUE(result[0].properties.leading0);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withoutLeading0_afterOneWith_returnsTokenWithoutLeading0) {
-    tl_tokenT *result = tl_parseFormat("{o&1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&1}"));
     CHECK_TRUE(result[0].properties.leading0);
-    result = tl_parseFormat("{&2}");
+    result = tl_parseFormat(STR8("{&2}"));
     CHECK_FALSE(result[0].properties.leading0);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withLeading0andFixed_returnsTokenValueWithLeading0andFixed) {
-    tl_tokenT *result = tl_parseFormat("{of&1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{of&1}"));
     CHECK_TRUE(result[0].properties.leading0);
     CHECK_TRUE(result[0].properties.isFixed);
 }
@@ -590,7 +612,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withLeading0andOffset_returnsTokenValueWithLeading0andOffset) {
-    tl_tokenT *result = tl_parseFormat("{o&1+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&1+}"));
     CHECK_TRUE(result[0].properties.leading0);
     CHECK_TRUE(result[0].properties.offset1);
 }
@@ -601,14 +623,14 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercentage_returnsTokenValueWithPercentage) {
-    tl_tokenT *result = tl_parseFormat("{&1%}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&1%}"));
     CHECK_TRUE(result[0].properties.asPercentage);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercAndLeading0_returnsTokenValueWithPercAndLeading0) {
-    tl_tokenT *result = tl_parseFormat("{o&1%}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&1%}"));
     CHECK_TRUE(result[0].properties.asPercentage);
     CHECK_TRUE(result[0].properties.leading0);
 }
@@ -616,7 +638,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withPercAndFixed_returnsTokenValueWithPercAndFixed) {
-    tl_tokenT *result = tl_parseFormat("{o&1%}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&1%}"));
     CHECK_TRUE(result[0].properties.asPercentage);
     CHECK_TRUE(result[0].properties.leading0);
 }
@@ -627,16 +649,16 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withHex_returnsTokenValueWithHex) {
-    tl_tokenT *result = tl_parseFormat("{&1x}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&1x}"));
     CHECK_TRUE(result[0].properties.asHex);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withoutHex_afterOneWith_returnsTokenValueWithoutHex) {
-    tl_tokenT *result = tl_parseFormat("{&2x}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&2x}"));
     CHECK_TRUE(result[0].properties.asHex);
-    result = tl_parseFormat("{&3}");
+    result = tl_parseFormat(STR8("{&3}"));
     CHECK_FALSE(result[0].properties.asHex);
 }
 
@@ -646,16 +668,16 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withOffset_returnsTokenValueWithOffset) {
-    tl_tokenT *result = tl_parseFormat("{&1+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&1+}"));
     CHECK_TRUE(result[0].properties.offset1);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withoutOffset_afterOneWith_returnsTokenValueWithoutOffset) {
-    tl_tokenT *result = tl_parseFormat("{&2+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&2+}"));
     CHECK_TRUE(result[0].properties.offset1);
-    result = tl_parseFormat("{&3}");
+    result = tl_parseFormat(STR8("{&3}"));
     CHECK_FALSE(result[0].properties.offset1);
 }
 
@@ -665,28 +687,28 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingRecordId_withoutSlash_returnsTokenWithPer0) {
-    tl_tokenT *result = tl_parseFormat("{&4}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&4}"));
     BYTES_EQUAL(0, result[0].val.editPer);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withSlash1_returnsTokenWithPer1) {
-    tl_tokenT *result = tl_parseFormat("{&4/1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&4/1}"));
     BYTES_EQUAL(1, result[0].val.editPer);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withPlusSlash2_returnsTokenWithPer2andOffset1) {
-    tl_tokenT *result = tl_parseFormat("{&4+/2}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&4+/2}"));
     BYTES_EQUAL(2, result[0].val.editPer);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withLeading0AndSlash_returnsTokenWithLeading0andSlash) {
-    tl_tokenT *result = tl_parseFormat("{o&4/1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o&4/1}"));
     BYTES_EQUAL(1, result[0].val.editPer);
     CHECK_TRUE(result[0].properties.leading0);
 }
@@ -694,7 +716,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingRecordId_withSlash_returnsCorrectColumnId) {
-    tl_tokenT *result = tl_parseFormat("{&4/1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{&4/1}"));
     BYTES_EQUAL(4, result[0].value);
 }
 
@@ -703,7 +725,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingRecordId_withHidden_returnsTokenWithHidden) {
-    tl_tokenT *result = tl_parseFormat("{h&0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{h&0}"));
     CHECK_TRUE(result[0].properties.isHidden);
 }
 
@@ -713,14 +735,14 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingRecordId_withFixed_returnsTokenWithFixed) {
-    tl_tokenT *result = tl_parseFormat("{f&0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{f&0}"));
     CHECK_TRUE(result[0].properties.isFixed);
 }
 
 
 TEST(TemplateLanguage,
      parsingColumnId_withHexandFixed_returnsTokenValueWithHexandFixed) {
-    tl_tokenT *result = tl_parseFormat("{f&0x}");
+    tl_tokenT *result = tl_parseFormat(STR8("{f&0x}"));
     CHECK_TRUE(result[0].properties.isFixed);
     CHECK_TRUE(result[0].properties.asHex);
 }
@@ -728,7 +750,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingColumnId_withFixedAndOffset_returnsTokenValueWithFixedAndOffset) {
-    tl_tokenT *result = tl_parseFormat("{f&0+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{f&0+}"));
     CHECK_TRUE(result[0].properties.isFixed);
     CHECK_TRUE(result[0].properties.offset1);
 }
@@ -739,44 +761,44 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingRecordId_returnsTokenWithTypeVALUE) {
-    tl_tokenT *result = tl_parseFormat("{#}");
+    tl_tokenT *result = tl_parseFormat(STR8("{#}"));
     BYTES_EQUAL(tl_value, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_returnsTokenValueWithTypeRECORD_ID) {
-    tl_tokenT *result = tl_parseFormat("{#}");
+    tl_tokenT *result = tl_parseFormat(STR8("{#}"));
     BYTES_EQUAL(tl_value_record_id, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withOffset_returnsTokenValueWithOffset) {
-    tl_tokenT *result = tl_parseFormat("{#+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{#+}"));
     CHECK_TRUE(result[0].properties.offset1);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withoutOffset_afterOneWith_returnsTokenValueWithoutOffset) {
-    tl_tokenT *result = tl_parseFormat("{#+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{#+}"));
     CHECK_TRUE(result[0].properties.offset1);
-    result = tl_parseFormat("{#}");
+    result = tl_parseFormat(STR8("{#}"));
     CHECK_FALSE(result[0].properties.offset1);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withLeading0_returnsTokenValueWithLeading0) {
-    tl_tokenT *result = tl_parseFormat("{o#}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o#}"));
     CHECK_TRUE(result[0].properties.leading0);
 }
 
 
 TEST(TemplateLanguage,
      parsingRecordId_withPrefixLeading0_andPostfixPlus_isValid) {
-    tl_tokenT *result = tl_parseFormat("{o#+}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o#+}"));
     BYTES_EQUAL(tl_value_record_id, result[0].valType);
     CHECK_TRUE(result[0].properties.leading0);
     CHECK_TRUE(result[0].properties.offset1);
@@ -788,21 +810,21 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingNumRecords_returnsTokenWithTypeVALUE) {
-    tl_tokenT *result = tl_parseFormat("{*}");
+    tl_tokenT *result = tl_parseFormat(STR8("{*}"));
     BYTES_EQUAL(tl_value, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingNumRecords_returnsTokenValueWithTypeNUM_RECORDS) {
-    tl_tokenT *result = tl_parseFormat("{*}");
+    tl_tokenT *result = tl_parseFormat(STR8("{*}"));
     BYTES_EQUAL(tl_value_num_records, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingNumRecords_withLeading0_returnsTokenValueWithLeading0) {
-    tl_tokenT *result = tl_parseFormat("{o*}");
+    tl_tokenT *result = tl_parseFormat(STR8("{o*}"));
     CHECK_TRUE(result[0].properties.leading0);
 }
 
@@ -812,21 +834,21 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingParent_returnsTokenWithTypeVALUE) {
-    tl_tokenT *result = tl_parseFormat("{^1}");
+    tl_tokenT *result = tl_parseFormat(STR8("{^1}"));
     BYTES_EQUAL(tl_value, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingParentRecordId_returnsTokenValueWithTypePARENT_COLUMN_ID) {
-    tl_tokenT *result = tl_parseFormat("{^0}");
+    tl_tokenT *result = tl_parseFormat(STR8("{^0}"));
     BYTES_EQUAL(tl_value_parent_column_id, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingParentRecordId_returnsTokenValue) {
-    tl_tokenT *result = tl_parseFormat("{^8}");
+    tl_tokenT *result = tl_parseFormat(STR8("{^8}"));
     BYTES_EQUAL(8, result[0].value);
 }
 
@@ -836,28 +858,28 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfLhs_returnsTokenWithTypeIF_LHS) {
-    tl_tokenT *result = tl_parseFormat("{?&1}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1}{;}"));
     BYTES_EQUAL(tl_if_lhs, result[0].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_returnsTokenWithValueTypeCOLUMN_ID) {
-    tl_tokenT *result = tl_parseFormat("{?&1}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1}{;}"));
     BYTES_EQUAL(tl_value_column_id, result[0].valType);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_returnsTokenWithValueColumnId) {
-    tl_tokenT *result = tl_parseFormat("{?&12}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&12}{;}"));
     BYTES_EQUAL(12, result[0].value);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_followedByTxt_returns2ndTokenTxt) {
-    tl_tokenT *result = tl_parseFormat("{?&12}next{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&12}next{;}"));
     BYTES_EQUAL(tl_text, result[1].type);
     BYTES_EQUAL(6, result[1].text.start);
 }
@@ -865,28 +887,28 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfLhs_followedByColumnId_returns2ndTokenColumnId) {
-    tl_tokenT *result = tl_parseFormat("a{?&1}{&2}{:}c{;}\0");
+    tl_tokenT *result = tl_parseFormat(STR8("a{?&1}{&2}{:}c{;}\0"));
     BYTES_EQUAL(tl_value, result[2].type);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_withOffset_returnsTokenValueWithOffset) {
-    tl_tokenT *result = tl_parseFormat("{?&1+==#}{:}c{;}\0");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1+==#}{:}c{;}\0"));
     CHECK_TRUE(result[0].properties.offset1);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_withFixed_returnsTokenValueWithFixed) {
-    tl_tokenT *result = tl_parseFormat("{?f&1==#}{:}c{;}\0");
+    tl_tokenT *result = tl_parseFormat(STR8("{?f&1==#}{:}c{;}\0"));
     CHECK_TRUE(result[0].properties.isFixed);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfLhs_withFixedAndOffset_returnsTokenValueWithFixedAndOffset) {
-    tl_tokenT *result = tl_parseFormat("{?f&1+==#}{:}c{;}\0");
+    tl_tokenT *result = tl_parseFormat(STR8("{?f&1+==#}{:}c{;}\0"));
     CHECK_TRUE(result[0].properties.offset1);
     CHECK_TRUE(result[0].properties.isFixed);
 }
@@ -897,7 +919,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithColumnId_returns2ndTokenWithTypeIF_RHS) {
-    tl_tokenT *result = tl_parseFormat("{?&8==&1}x{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&8==&1}x{;}"));
     BYTES_EQUAL(tl_if_lhs, result[0].type);
     BYTES_EQUAL(tl_if_rhs, result[1].type);
     BYTES_EQUAL(tl_text, result[2].type);
@@ -906,7 +928,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithColumnId_returns2ndTokenWithValueTypeCOLUMN_ID) {
-    tl_tokenT *result = tl_parseFormat("{?&2==&3}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&2==&3}{;}"));
     BYTES_EQUAL(tl_value_column_id, result[0].valType);
     BYTES_EQUAL(tl_value_column_id, result[1].valType);
 }
@@ -914,7 +936,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithColumnId_returns2ndTokenWithValueColumnId) {
-    tl_tokenT *result = tl_parseFormat("{?&4==&5}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&4==&5}{;}"));
     BYTES_EQUAL(4, result[0].value);
     BYTES_EQUAL(5, result[1].value);
 }
@@ -922,7 +944,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIf_withPlusPostfixInRhsColumnId_isValid) {
-    tl_tokenT *result = tl_parseFormat("{?&1==&2+} {;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1==&2+} {;}"));
     BYTES_EQUAL(tl_value_column_id, result[1].valType);
     CHECK_TRUE(result[1].properties.offset1);
 }
@@ -933,7 +955,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithRecordId_returns2ndTokenWithTypeIF_RHS) {
-    tl_tokenT *result = tl_parseFormat("{?&8==#}x{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&8==#}x{;}"));
     BYTES_EQUAL(tl_if_lhs, result[0].type);
     BYTES_EQUAL(tl_if_rhs, result[1].type);
     BYTES_EQUAL(tl_text, result[2].type);
@@ -942,7 +964,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithRecordId_returns2ndTokenWithValueTypeRECORD_ID) {
-    tl_tokenT *result = tl_parseFormat("{?&2==#}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&2==#}{;}"));
     BYTES_EQUAL(tl_value_column_id, result[0].valType);
     BYTES_EQUAL(tl_value_record_id, result[1].valType);
 }
@@ -950,7 +972,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithRecordId_returns2ndTokenWithValueRecordId) {
-    tl_tokenT *result = tl_parseFormat("{?&5==#}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&5==#}{;}"));
     BYTES_EQUAL(5, result[0].value);
     BYTES_EQUAL(0, result[1].value);
 }
@@ -958,7 +980,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIf_withPlusPostfixInRhsRecordId_isValid) {
-    tl_tokenT *result = tl_parseFormat("{?&1==#+} {;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1==#+} {;}"));
     BYTES_EQUAL(tl_value_record_id, result[1].valType);
     CHECK_TRUE(result[1].properties.offset1);
 }
@@ -969,7 +991,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithLiteralValue_returns2ndTokenWithTypeIF_RHS) {
-    tl_tokenT *result = tl_parseFormat("{?&8==67}x{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&8==67}x{;}"));
     BYTES_EQUAL(tl_if_lhs, result[0].type);
     BYTES_EQUAL(tl_if_rhs, result[1].type);
     BYTES_EQUAL(tl_text, result[2].type);
@@ -978,7 +1000,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithLiteralValue_returns2ndTokenWithValueTypeLITERAL_VALUE) {
-    tl_tokenT *result = tl_parseFormat("{?&2==13}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&2==13}{;}"));
     BYTES_EQUAL(tl_value_column_id, result[0].valType);
     BYTES_EQUAL(tl_value_literal, result[1].valType);
 }
@@ -986,7 +1008,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfRhsWithLiteralValue_returns2ndTokenWithLiteralValue) {
-    tl_tokenT *result = tl_parseFormat("{?&2==123}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&2==123}{;}"));
     BYTES_EQUAL(2, result[0].value);
     BYTES_EQUAL(123, result[1].value);
 }
@@ -997,7 +1019,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfEqualsLiteral_returnsRhsWithOperatorEQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1==23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1==23}{;}"));
     BYTES_EQUAL(ou_equal, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1005,7 +1027,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfEqualsColumnId_returnsRhsWithOperatorEQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1==&23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1==&23}{;}"));
     BYTES_EQUAL(ou_equal, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1013,14 +1035,14 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfEqualsRecordId_returnsRhsWithOperatorEQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1==#}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1==#}{;}"));
     BYTES_EQUAL(ou_equal, result[1].rhs.ifOperator);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfNotEqual_returnsRhsWithOperatorNOT_EQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1!=23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1!=23}{;}"));
     BYTES_EQUAL(ou_not_equal, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1028,7 +1050,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfLessOrEqual_returnsRhsWithOperatorLESS_OR_EQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1<=23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1<=23}{;}"));
     BYTES_EQUAL(ou_less_than_or_equal, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1036,7 +1058,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfGreaterOrEqual_returnsRhsWithOperatorGREATER_OR_EQUAL) {
-    tl_tokenT *result = tl_parseFormat("{?&1>=23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>=23}{;}"));
     BYTES_EQUAL(ou_greater_than_or_equal, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1044,7 +1066,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfLess_returnsRhsWithOperatorLESS_THAN) {
-    tl_tokenT *result = tl_parseFormat("{?&1<23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1<23}{;}"));
     BYTES_EQUAL(ou_less_than, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1052,7 +1074,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfGreater_returnsRhsWithOperatorGREATER_THAN) {
-    tl_tokenT *result = tl_parseFormat("{?&1>23}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>23}{;}"));
     BYTES_EQUAL(ou_greater_than, result[1].rhs.ifOperator);
     BYTES_EQUAL(23, result[1].value);
 }
@@ -1063,14 +1085,14 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfWithEndIf_returnsLhsWithEndIndexPointingToNextToken) {
-    tl_tokenT *result = tl_parseFormat("{?&1>23}txt{;}next");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>23}txt{;}next"));
     BYTES_EQUAL(3, result[0].lhs.endIndex);
 }
 
 
 TEST(TemplateLanguage,
      parsingIfWithEndIf_returnsLhsWithElseIndexSameAsEndIndex) {
-    tl_tokenT *result = tl_parseFormat("{?&1>23}txt{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>23}txt{;}"));
     BYTES_EQUAL(3, result[0].lhs.endIndex);
     BYTES_EQUAL(3, result[0].lhs.elseIndex);
 }
@@ -1078,7 +1100,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfWithEndIf_whereIfIsNot1stToken_returnsLhsWhereEndIndexIsNextToken) {
-    tl_tokenT *result = tl_parseFormat("start{?&1>23}txt{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("start{?&1>23}txt{;}"));
     BYTES_EQUAL(4, result[1].lhs.elseIndex);
     BYTES_EQUAL(4, result[1].lhs.endIndex);
 }
@@ -1086,7 +1108,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfWithEndIf_withOtherTokenInside_returnsLhsWhereEndIndexIsNextToken) {
-    tl_tokenT *result = tl_parseFormat("{?&1>23}{&3}{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>23}{&3}{;}"));
     BYTES_EQUAL(3, result[0].lhs.elseIndex);
     BYTES_EQUAL(3, result[0].lhs.endIndex);
 }
@@ -1094,7 +1116,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingTwoConsecutiveIfs_returnsValidResult) {
-    tl_tokenT *result = tl_parseFormat("a{?&1<9}b{;}c{?&2>0}d{;}e");
+    tl_tokenT *result = tl_parseFormat(STR8("a{?&1<9}b{;}c{?&2>0}d{;}e"));
     // 1st if:
     BYTES_EQUAL(tl_if_lhs, result[1].type);
     BYTES_EQUAL(4, result[1].lhs.elseIndex);
@@ -1111,7 +1133,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfWithElse_returnsLhsWithElseIndexAndEndIndex) {
-    tl_tokenT *result = tl_parseFormat("{?&1>0}a{:}b{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("{?&1>0}a{:}b{;}"));
     BYTES_EQUAL(3, result[0].lhs.elseIndex);
     BYTES_EQUAL(4, result[0].lhs.endIndex);
 }
@@ -1119,7 +1141,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingIfWithElse_withTokensInside_worksAsExpected) {
-    tl_tokenT *result = tl_parseFormat("a{?&1>0}b{*}c{:}d{#}e{;}");
+    tl_tokenT *result = tl_parseFormat(STR8("a{?&1>0}b{*}c{:}d{#}e{;}"));
     BYTES_EQUAL(6, result[1].lhs.elseIndex);
     BYTES_EQUAL(9, result[1].lhs.endIndex);
 }
@@ -1127,7 +1149,7 @@ TEST(TemplateLanguage,
 
 TEST(TemplateLanguage,
      parsingTwoConsecutiveIfWithElse_returnsValidResult) {
-    const char *str = "a{?&1<9}b{:}c{;}d{?&2>0}e{:}f{;}g";
+    const char8 *str = STR8("a{?&1<9}b{:}c{;}d{?&2>0}e{:}f{;}g");
     tl_tokenT *result = tl_parseFormat(str);
     // 1st if:
     BYTES_EQUAL(tl_if_lhs, result[1].type);
@@ -1239,7 +1261,7 @@ TEST_GROUP(FormatString) {
 
 TEST(FormatString,
      RealisticFormat1) {
-    static const char *fmtString = " {&1} {?&2==0}Light{:}F{o&2}{;} {&3}\0";
+    static string8 fmtString = STR8(" {&1} {?&2==0}Light{:}F{o&2}{;} {&3}\0");
     static tl_tokenT fmtTokens[10] = {
         [0] = {
             .type = tl_text,

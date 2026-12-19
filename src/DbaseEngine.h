@@ -28,7 +28,6 @@ const BDB_columnT* de_getAltColumnDef(const uint8_t tableId,
                                       const BDB_columnT* columnDef);
 
 uint8_t de_getNumTables(void);
-uint8_t de_getMaxStringBufferSize(void);
 uint8_t de_getMaxNumRecords(const uint8_t tableId);
 uint8_t de_getNumRecordDefs(const uint8_t tableId);
 

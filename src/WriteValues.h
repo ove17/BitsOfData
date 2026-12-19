@@ -12,6 +12,8 @@
  * There is no error checking, except for an assert on the write index (cursor
  *  position) in the writeBuffer to guard against programming errors in using
  *  higher level text functions in BitsOfData.
+ *
+ * The writeBuffer must be allocated externally and inserted via initBuffer.
  */
 
 #ifndef WRITE_VALUES_H
@@ -20,22 +22,32 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "CharTypes.h"
+
 
 /*
  * Allocates the writeBuffer
  */
-void wv_initBuffer(const uint8_t size);
+void wv_initBuffer(char8 *writeBuffer,
+                   const uint8_t size);
 
 /*
  * Frees the writeBuffer
  */
-void wv_freeBuffer(void);
+void wv_resetBuffer(void);
 
 /*
  * Returns a pointer to the writeBuffer.
  * This buffer can also be written to by the caller.
  */
-char* wv_getWriteBuffer(void);
+char8 *wv_getWriteBuffer(void);
+
+
+/*
+ * Returns the size of the writeBuffer, as set using initBuffer()
+ */
+uint8_t wv_getWriteBufferSize(void);
+
 
 /*
  * Sets the writeBuffer cursor position.
@@ -96,7 +108,7 @@ void wv_writeDecimal(uint16_t value,
  *  character set, which is a 0-terminated string.
  * On exit, the cursor position is at the next index.
  */
-void wv_writeChar(const char charIndex,
+void wv_writeChar(const uint8_t charIndex,
                   const char* charSet);
 
 /*
@@ -104,8 +116,9 @@ void wv_writeChar(const char charIndex,
  *  cursor position.
  * If the string is shorter than length, it will be padded with spaces.
  * On exit, the cursor position is at the next index.
+ * txt may contain symbols (ascii >= \x80)
  */
-void wv_writeTxt(const char* txt,
+void wv_writeTxt(const char8 *txt,
                  const uint8_t length);
 
 #endif

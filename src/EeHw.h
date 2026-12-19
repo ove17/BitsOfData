@@ -35,7 +35,21 @@ void eeReadPage(const uint16_t page,
 eeAddress_t eeGetPageSize(void);
 eeAddress_t eeGetSize(void);
 
+/* FIXME: move the following to the hw src/header:
+#include "stm32f030xc.h" // provides FLASH_BANK1_END
+
+#define FLASH_END_ADDR                  (FLASH_BANK1_END)
+#define FIRMWARE_MAJOR_VERSION_ADDR     (FLASH_END_ADDR)
+#define FIRMWARE_MINOR_VERSION_ADDR     (FIRMWARE_MAJOR_VERSION_ADDR - 1)
+
+/FIXME
+*/
+
+uint8_t eeGetMajorFirmwareVersion();
+uint8_t eeGetMinorFirmwareVersion();
+
 // NOTE: this is only used for testing, replaced with a dummy on target hardware
+// TODO: replace with testInclude/assert.h
 void assertEeAddressExists(const uint16_t eeAddress);
 
 #endif

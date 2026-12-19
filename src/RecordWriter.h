@@ -4,6 +4,7 @@
 #define RECORD_WRITER_H
 
 
+#include "BitsOfData.h"
 #include "BitsOfDataTypes.h"
 #include "TemplateLanguage.h"
 
@@ -29,16 +30,17 @@ void rw_writeValue(const uint8_t tableId,
  *  caller is responsible for providing a \0 terminated string.
  */
 void rw_writeRecordWithFormat(const uint8_t tableId,
-                               const uint8_t recordId,
-                               const char* txtFormat);
+                              const uint8_t recordId,
+                              const char8 *txtFormat);
 
 /* Returns a pointer to a BDB_recordFieldPropertiesT struct that contains the
  *  properties of all editable fields in txtFormat.
  * The result remains valid until the next call to this function with different
  *  arguments. The pointer will remain valid for the duration of the program.
  */
-BDB_recordFieldPropertiesT *rw_getRecordFieldProperties(const uint8_t tableId,
-                                                        const uint8_t recordId,
-                                                        const char* txtFormat);
+BDB_recordFieldPropertiesT
+*rw_getRecordFieldProperties(const uint8_t tableId,
+                             const uint8_t recordId,
+                             const char8 *txtFormat);
 
 #endif

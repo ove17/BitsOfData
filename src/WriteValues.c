@@ -7,9 +7,10 @@
 #include <assert.h>
 
 #include "MathUtils.h"
+#include "CharTypes.h"
 
 
-static char* StringBuffer = NULL;
+static char8 *WriteBuffer = NULL;
 static uint8_t Size = 0;
 static uint8_t CursorPosition = 0;
 
@@ -20,24 +21,27 @@ static void increaseCursorPosition(void) {
 }
 
 
-void wv_initBuffer(const uint8_t size) {
+void wv_initBuffer(char8 *writeBuffer,
+                   const uint8_t size) {
     Size = size;
-    StringBuffer = calloc(size, sizeof(uint8_t));
+    WriteBuffer = writeBuffer;
 }
 
 
-void wv_freeBuffer(void) {
-    if (StringBuffer) {
-        free(StringBuffer);
-    }
-    StringBuffer = NULL;
+void wv_resetBuffer(void) {
+    WriteBuffer = NULL;
     Size = 0;
     CursorPosition = 0;
 }
 
 
-char* wv_getWriteBuffer(void) {
-    return StringBuffer;
+char8 *wv_getWriteBuffer(void) {
+    return WriteBuffer;
+}
+
+
+uint8_t wv_getWriteBufferSize(void) {
+    return Size;
 }
 
 
@@ -62,11 +66,11 @@ void wv_writeInteger(uint16_t value,
     for (uint8_t i = CursorPosition; i > CursorPosition - numDigits; i--) {
         if (value > 0) {
             const uint8_t digit = (uint8_t)(value % 10);
-            StringBuffer[i - 1] = '0' + digit;
+            WriteBuffer[i - 1] = '0' + digit;
         } else if (i == CursorPosition) { // i.e. if inputvalue was 0
-            StringBuffer[i - 1] = '0';
+            WriteBuffer[i - 1] = '0';
         } else {
-            StringBuffer[i - 1] = fillChar;
+            WriteBuffer[i - 1] = fillChar;
         }
         value /= 10;
     }
@@ -80,9 +84,9 @@ void wv_writeHex(uint16_t value,
     for (uint16_t i = CursorPosition; i > CursorPosition - numDigits; i--) {
         const uint8_t digit = value & 0x0F;
         if (digit < 10) {
-            StringBuffer[i - 1] = '0' + digit;
+            WriteBuffer[i - 1] = '0' + digit;
         } else {
-            StringBuffer[i - 1] = 'A' + digit - 10;
+            WriteBuffer[i - 1] = 'A' + digit - 10;
         }
         value >>= 4;
     }
@@ -110,36 +114,36 @@ void wv_writeDecimal(uint16_t value,
     for (uint8_t i = 0; i < numDigits; i++) {
         const uint8_t position = CursorPosition - i - 1;
         if (decimalShift == i) {
-            StringBuffer[position] = '.';
+            WriteBuffer[position] = '.';
             continue;
         }
         if (value > 0) {
             const uint8_t digit = (uint8_t)(value % 10);
-            StringBuffer[position] = '0' + digit;
+            WriteBuffer[position] = '0' + digit;
         } else {
             if (i > decimalShift + 1) {
                 fillChar = leading0 ? '0' : ' ';
             }
-            StringBuffer[position] = fillChar;
+            WriteBuffer[position] = fillChar;
         }
         value /= 10;
     }
 }
 
 
-void wv_writeTxt(const char* txt,
+void wv_writeTxt(const char8* txt,
                  const uint8_t maxLength) {
     bool txtFinished = false;
     for (uint8_t i = 0; i < maxLength; i++) {
         if (txt[i] == '\0') txtFinished = true;
-        StringBuffer[CursorPosition] = txtFinished ? ' ' : txt[i];
+        WriteBuffer[CursorPosition] = txtFinished ? ' ' : txt[i];
         increaseCursorPosition();
     }
 }
 
 
 void wv_writeChar(const uint8_t charIndex,
-                  const char* charSet) {
-    StringBuffer[CursorPosition] = charSet[charIndex];
+                  const char8 *charSet) {
+    WriteBuffer[CursorPosition] = charSet[charIndex];
     increaseCursorPosition();
 }

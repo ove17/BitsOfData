@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
+#include <stddef.h>
 #include <assert.h>
 
 
@@ -123,11 +125,6 @@ uint8_t de_getRecordFormatString(const uint8_t tableId,
 
 uint8_t de_getNumTables(void) {
     return DbaseDef->numTables;
-}
-
-
-uint8_t de_getMaxStringBufferSize(void) {
-    return DbaseDef->maxStringBufferSize;
 }
 
 

@@ -135,4 +135,16 @@ void rs_setRawRecord(const uint8_t tableId,
 const uint8_t* rs_getRawRecord(const uint8_t tableId,
                                const uint8_t recordId);
 
+/* returns the major firmware version, as stored in EE by the bootloader at the
+ *  time of the last update.
+ */
+uint8_t rs_getFwVersionMajor(void);
+
+
+/* returns the minor firmware version, as stored in EE by the bootloader at the
+ *  time of the last update.
+ */
+uint8_t rs_getFwVersionMinor(void);
+
+
 #endif

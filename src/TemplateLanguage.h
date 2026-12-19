@@ -57,6 +57,7 @@
 #include <stdbool.h>
 
 #include "OperatorUtils.h"
+#include "CharTypes.h"
 
 #define tl_MAX_NUM_TOKENS 20
 
@@ -68,6 +69,8 @@ typedef enum {
     tl_value_record_id,
     tl_value_num_records,
 // values without format properties:
+    tl_value_version_major,
+    tl_value_version_minor,
     tl_value_parent_column_id, // NOTE: inherits parent column properties
     tl_value_literal
 } tl_valueTypeT;
@@ -82,6 +85,7 @@ typedef struct {
     bool isFixed;
 } tl_valuePropT;
 
+
 typedef enum {
     tl_invalid, // no valid token(type)
     tl_text,
@@ -90,24 +94,10 @@ typedef enum {
     tl_if_rhs,
 } tl_tokenTypeT;
 
-/* FIXME do this or delete:
-typedef enum {
-    tl_invalid, // no valid token(type)
-    tl_text,
-    tl_value_column_id,
-    tl_value_record_id,
-    tl_value_num_records,
-    tl_value_parent_column_id, // NOTE: inherits parent column properties
-    tl_if_lhs_column_id,    // OR: lhs_solo, lhs_with_rhs??
-    tl_if_rhs_column_id,
-    tl_if_rhs_record_id,
-    tl_if_rhs_literal
-} tl_tokenTypeT;
-*/
 
 typedef struct {
     tl_tokenTypeT type;
-    tl_valueTypeT valType; // TODO: could/should this be integrated into tl_tokenTypeT?
+    tl_valueTypeT valType;
     uint8_t value;
     tl_valuePropT properties;
 
@@ -133,6 +123,6 @@ typedef struct {
 } tl_tokenT;
 
 
-tl_tokenT *tl_parseFormat(const char *formatString);
+tl_tokenT *tl_parseFormat(const char8 *formatString);
 
 #endif

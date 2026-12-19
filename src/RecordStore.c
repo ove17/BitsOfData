@@ -76,6 +76,15 @@ static uint8_t NumTables = 0;
 static tableDescriptorT *TableCatalog = NULL;
 
 
+uint8_t rs_getFwVersionMajor(void) {
+    return eeGetMajorFirmwareVersion();
+}
+
+
+uint8_t rs_getFwVersionMinor(void) {
+    return eeGetMinorFirmwareVersion();
+}
+
 
 static uint8_t getRecordIndex(const tableDescriptorT *tableRow,
                               const uint8_t recordId) {

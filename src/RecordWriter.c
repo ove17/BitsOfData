@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <assert.h>
 
 #include "BitsOfData.h"
@@ -38,7 +39,7 @@ static uint8_t getMaxLengthFromTxtList(const uint8_t* const txtList,
                                        const uint8_t listSize) {
     uint8_t maxLength = 0;
     for (uint8_t i = 0; i < listSize; i++) {
-        const char** dummyPtr = NULL;
+        const char8 **dummyPtr = NULL;
         const uint8_t index = txtList[i];
         const uint8_t length = GetTxtPtr(dummyPtr, index);
         if (length > maxLength) {
@@ -59,10 +60,10 @@ static void writeTxtListValue(const BDB_columnT *valueColDef,
                               const BDB_columnT *txtListColDef,
                               const uint16_t value) {
     assert(GetTxtPtr != NULL); // column relies on static text
-    const uint8_t listSize = (uint8_t)valueColDef->maxValue;
+    const uint8_t listSize = (uint8_t)valueColDef->maxValue + 1;
     const uint8_t maxLen = getMaxLengthFromTxtList(txtListColDef->txtLst.strings,
                                                    listSize);
-    const char* textFromList = NULL;
+    const char8 *textFromList = NULL;
     GetTxtPtr(&textFromList, txtListColDef->txtLst.strings[value]);
     wv_writeTxt(textFromList, maxLen);
 }
@@ -198,9 +199,10 @@ static uint16_t evaluateTokenValue(const tl_tokenT *token,
     switch (valueType) {
         case tl_value_literal :
             return token->value;
-        case tl_value_column_id :
+        case tl_value_column_id : {
             const uint8_t columnId = token->value;
             return BDB_getValue(tableId, recordId, columnId);
+        }
         case tl_value_record_id :
             return recordId;
         default :
@@ -247,16 +249,23 @@ static void writeNumRecords(const uint8_t tableId,
 }
 
 
+static void writeVersion(const uint8_t version,
+                         const tl_valuePropT properties) {
+    wv_writeInteger(version, version, properties.leading0);
+}
+
+
 static void writeTokenValue(const tl_tokenT *token,
                             const uint8_t tableId,
                             const uint8_t recordId) {
     const tl_valuePropT *properties = &token->properties;
     const uint8_t columnId = token->value;
     switch(token->valType) {
-        case tl_value_parent_column_id :
+        case tl_value_parent_column_id : {
             const uint8_t recId = BDB_getParentRecord(tableId);
             rw_writeValue(de_getParentTableId(), recId, columnId, *properties);
             break;
+        }
         case tl_value_column_id :
             rw_writeValue(tableId, recordId, columnId, *properties);
             break;
@@ -265,6 +274,12 @@ static void writeTokenValue(const tl_tokenT *token,
             break;
         case tl_value_num_records :
             writeNumRecords(tableId, *properties);
+            break;
+        case tl_value_version_major :
+            writeVersion(rs_getFwVersionMajor(), *properties);
+            break;
+        case tl_value_version_minor :
+            writeVersion(rs_getFwVersionMinor(), *properties);
             break;
         default :
             break;
@@ -277,7 +292,7 @@ static void writeTokenValue(const tl_tokenT *token,
  */
 void rw_writeRecordWithFormat(const uint8_t tableId,
                               const uint8_t recordId,
-                              const char* txtFormat) {
+                              const char8 *txtFormat) {
     const tl_tokenT *tokens = tl_parseFormat(txtFormat);
     wv_setCursorPosition(0);
     uint8_t tokenId = 0;
@@ -285,12 +300,12 @@ void rw_writeRecordWithFormat(const uint8_t tableId,
         const tl_tokenT token = tokens[tokenId];
         switch (token.type) {
 
-            case tl_text :
+            case tl_text : {
                 const uint8_t start = token.text.start;
                 const uint8_t length = token.text.length;
                 wv_writeTxt(txtFormat + start, length);
                 break;
-
+            }
             case tl_value :
                 if (!token.properties.isHidden) {
                     writeTokenValue(&token, tableId, recordId);
@@ -312,15 +327,15 @@ void rw_writeRecordWithFormat(const uint8_t tableId,
         }
         tokenId = increaseTokenId(tokenId);
     }
-    const uint8_t maxLen = de_getMaxStringBufferSize();
+    const uint8_t maxLen = wv_getWriteBufferSize();
     while (wv_getCursorPosition() < maxLen) {
-        wv_writeTxt(" ", 1); // pad with spaces
+        wv_writeTxt((const char8*)" ", 1); // pad with spaces
     }
 }
 
 
 static uint8_t maxLengthInTxtList(const BDB_columnT *columnDef) {
-    const uint8_t listSize = (uint8_t)columnDef->maxValue;
+    const uint8_t listSize = (uint8_t)columnDef->maxValue + 1;
     return getMaxLengthFromTxtList(columnDef->txtLst.strings, listSize);
 }
 
@@ -331,7 +346,7 @@ static uint8_t maxLengthInTxtListVirt(const uint8_t tableId,
     const uint8_t columnId = columnDef->txtLstVirt.valCol;
     const BDB_recordT* recordDef = de_getRecordDef(tableId, recordId);
     const BDB_columnT * listColDef = &recordDef->columns[columnId];
-    const uint8_t listSize = (uint8_t)listColDef->maxValue;
+    const uint8_t listSize = (uint8_t)listColDef->maxValue + 1;
     return getMaxLengthFromTxtList(columnDef->txtLstVirt.strings, listSize);
 }
 
@@ -493,9 +508,10 @@ static void processValueToken(const tl_tokenT token,
  *      - editStep
  *      - cursorPos
  */
-BDB_recordFieldPropertiesT *rw_getRecordFieldProperties(const uint8_t tableId,
-                                                        const uint8_t recordId,
-                                                        const char* txtFormat) {
+BDB_recordFieldPropertiesT
+*rw_getRecordFieldProperties(const uint8_t tableId,
+                             const uint8_t recordId,
+                             const char8 *txtFormat) {
     const tl_tokenT *tokens = tl_parseFormat(txtFormat);
     uint8_t fieldId = 0;
     uint8_t tokenId = 0;

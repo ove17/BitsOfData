@@ -10,9 +10,14 @@
 extern "C" {
     #include "EeHw.h"
     #include "BitsOfData.h"
+    #include "CharTypes.h"
     #include "RecordStore.h"
     #include "SchemaForTesting.h"
 }
+
+#define BUFFER_SIZE 21
+
+static char8 WriteBuffer[BUFFER_SIZE];
 
 
 TEST_GROUP(OpenDbase) {
@@ -27,14 +32,14 @@ TEST_GROUP(OpenDbase) {
 
 
 TEST(OpenDbase, openDataBaseWhenNoneExistsReturnsFalse) {
-    CHECK_FALSE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_FALSE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
 }
 
 
 TEST(OpenDbase, openDataBaseWhenOneExistsReturnsTrue) {
-    BDB_openDataBase(&dbaseDef, NULL);
+    BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL);
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
 }
 
 
@@ -43,7 +48,7 @@ TEST(OpenDbase, openDataBaseWhenOneExistsReturnsTrue) {
 TEST_GROUP(UseDbase) {
     void setup() {
         eeClear();
-        BDB_openDataBase(&dbaseDef, NULL);
+        BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL);
     }
 
     void teardown() {
@@ -89,7 +94,7 @@ TEST(UseDbase, newTableHasrecordWithDefaultColValues) {
 TEST(UseDbase, openDbaseStoresDefaultsOf1stRecord) {
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0));
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0));
 }
 
@@ -204,7 +209,7 @@ TEST(UseDbase, repeatedInsertAndDeleteRecordsWorkForChildTableRecord) {
 TEST(UseDbase, openingExistingDbaseGeneratesChildTableRecord) {
     BDB_insertRecordAfter(2, 0);
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     BYTES_EQUAL(0, BDB_getParentRecord(3));
     BYTES_EQUAL(1, BDB_getParentRecord(4));
 }
@@ -402,7 +407,7 @@ TEST(UseDbase, gettingSameRecordConsecutivelyDoesNotRetreiveRecordAgain) {
 TEST(UseDbase, settingARecordDoesNotStoreIt) {
     CHECK_TRUE(BDB_setValue(0, 0, 0, 5));
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0)); // the default value
 }
 
@@ -412,7 +417,7 @@ TEST(UseDbase, storeRecordStoresBuffer) {
     BDB_syncTable(0);
     BDB_setValue(0, 0, 0, 5);
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(6, BDB_getValue(0, 0, 0));
 }
 
@@ -421,7 +426,7 @@ TEST(UseDbase, settingSameRecordConsecutivelyDoesNotStoreRecord) {
     BDB_setValue(0, 0, 0, 6);
     BDB_setValue(0, 0, 0, 5);
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0)); // the default value
 }
 
@@ -431,7 +436,7 @@ TEST(UseDbase, accessingAnotherRecordInTheSameTable_StoresRecordBuffer) {
     CHECK_TRUE(BDB_setValue(0, 0, 0, 5));
     CHECK_TRUE(BDB_setValue(0, 1, 0, 6));
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(5, BDB_getValue(0, 0, 0));
 }
 
@@ -439,7 +444,7 @@ TEST(UseDbase, accessingAnotherRecordInTheSameTable_StoresRecordBuffer) {
 TEST(UseDbase, changeValueDoesNotStoreRecord) {
     CHECK_TRUE(BDB_changeValue(0, 0, 0, 1));
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0));
 }
 
@@ -459,7 +464,7 @@ TEST(UseDbase, changeValueOnAnotherRecordStoresPreviousRecord) {
     CHECK_TRUE(BDB_changeValue(0, 1, 1, 1));
     LONGS_EQUAL(1235, BDB_getValue(0, 1, 1));
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(8, BDB_getValue(0, 0, 0));  // stored
     LONGS_EQUAL(1234, BDB_getValue(0, 1, 1)); // not stored
 }
@@ -470,7 +475,7 @@ TEST(UseDbase, accessingARecordInAnotherTable_DoesNotStoreRecordBuffer) {
     BDB_setValue(0, 0, 0, 6);
     BDB_setValue(1, 1, 1, 40);
     BDB_closeDataBase();
-    CHECK_TRUE(BDB_openDataBase(&dbaseDef, NULL));
+    CHECK_TRUE(BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, NULL));
     LONGS_EQUAL(7, BDB_getValue(0, 0, 0));
     LONGS_EQUAL(150, BDB_getValue(1, 1, 1));
 }
@@ -771,7 +776,7 @@ TEST(UseDbase, importTableReturnsRecordIdOfDataThatReferencesNonExistingRecord) 
 
 TEST(UseDbase, writeValueOf4DigitIntReturnsStringOfLength4) {
     BYTES_EQUAL(4, BDB_writeValue(0, 0, 1, 0));
-    MEMCMP_EQUAL("1234", BDB_getWriteBuffer(), 4);
+    MEMCMP_EQUAL("1234", WriteBuffer, 4);
 }
 
 
@@ -779,7 +784,7 @@ TEST(UseDbase, writeValueOf4DigitIntReturnsStringOfLength4) {
 TEST(UseDbase, writeValueOf1DigitIntReturnsStringOfMaxLength) {
     BDB_setValue(1, 0, 3, 9);
     BYTES_EQUAL(4, BDB_writeValue(1, 0, 3, 0));
-    MEMCMP_EQUAL("   9", BDB_getWriteBuffer(), 4);
+    MEMCMP_EQUAL("   9", WriteBuffer, 4);
 }
 
 
@@ -801,7 +806,7 @@ TEST(UseDbase, changeValueBy1IncreasesIntStepValueByStep) {
 TEST(UseDbase, writeValueOfIntStepReturnsStringWithoutLeading0) {
     BDB_setValue(2, 0, 0, 64);
     BYTES_EQUAL(3, BDB_writeValue(2, 0, 0, 0));
-    MEMCMP_EQUAL(" 64", BDB_getWriteBuffer(), 3);
+    MEMCMP_EQUAL(" 64", WriteBuffer, 3);
 }
 
 
@@ -870,7 +875,7 @@ TEST(UseDbase, writeValueOfRefColumnWritesReferredString) {
     CHECK_TRUE(BDB_setRecord(2, 0, rec2));
     CHECK_TRUE(BDB_setValue(0, 0, 2, 0)); // references table 2, record 0
     BDB_writeValue(0, 0, 2, 0);
-    STRNCMP_EQUAL("AE Q", BDB_getWriteBuffer() , 4);
+    STRNCMP_EQUAL("AE Q", (char*)WriteBuffer , 4);
 }
 
 
@@ -966,7 +971,7 @@ TEST(UseDbase,
     BDB_setValue(1, 0, 0, 1); // change record definition
     BDB_setValue(2, 0, 1, 13); // value of referenced table, column
     BYTES_EQUAL(1, BDB_writeValue(1, 0, 4, 0));
-    BYTES_EQUAL(charSet[13], BDB_getWriteBuffer()[0]);
+    BYTES_EQUAL(charSet[13], WriteBuffer[0]);
 }
 
 
@@ -982,7 +987,7 @@ TEST(UseDbase, getValueOnCharReturnsNumericValue) {
 TEST(UseDbase, writeValueSetsCharFromCharset) {
     BDB_setValue(2, 0, 1, 12);
     BYTES_EQUAL(1, BDB_writeValue(2, 0, 1, 0));
-    BYTES_EQUAL(charSet[12], BDB_getWriteBuffer()[0]);
+    BYTES_EQUAL(charSet[12], WriteBuffer[0]);
 }
 
 
@@ -1008,7 +1013,7 @@ TEST(UseDbase, writeValueOnAStringColumnWritesAllChars) {
     uint16_t rec2[] = { 184, 12, 16, 0, 28, 3, 0};
     CHECK_TRUE(BDB_setRecord(2, 0, rec2));
     BDB_writeValue(2, 0, 7, 0);
-    STRNCMP_EQUAL("AE Q", BDB_getWriteBuffer() , 4);
+    STRNCMP_EQUAL("AE Q", (char*)WriteBuffer, 4);
 }
 
 
@@ -1031,22 +1036,23 @@ TEST(UseDbase, changeValueBy1IncreasesValueByStep) {
 }
 
 
-TEST(UseDbase, writeValue10_OnDecimalColumnWith1DecimalInsertsPointBeforeLastDigit) {
+TEST(UseDbase,
+     writeValue10_OnDecimalColumnWith1DecimalInsertsPointBeforeLastDigit) {
     BDB_writeValue(1, 0, 4, 0);
-    STRNCMP_EQUAL(" 1.0", BDB_getWriteBuffer(), 4);
+    STRNCMP_EQUAL(" 1.0", (char*)WriteBuffer, 4);
 }
 
 
 TEST(UseDbase, writeValue0_OnDecimalColumnWith4DecimalsInserts0pt000) {
     BDB_writeValue(1, 0, 2, 0);
-    STRNCMP_EQUAL("0.0000\n", BDB_getWriteBuffer(), 6);
+    STRNCMP_EQUAL("0.0000\n", (char*)WriteBuffer, 6);
 }
 
 
 TEST(UseDbase, writeValue19_OnDecimalColumnWith4DecimalsInserts0tp00) {
     BDB_setValue(1, 0, 2, 19);
     BDB_writeValue(1, 0, 2, 0);
-    STRNCMP_EQUAL("0.0019\n", BDB_getWriteBuffer(), 6);
+    STRNCMP_EQUAL("0.0019\n", (char*)WriteBuffer, 6);
 }
 
 
@@ -1055,30 +1061,32 @@ TEST(UseDbase, writeValueOfTableColumnReturnsNumberOfRecords) {
     BDB_insertRecordAfter(0, 0);
     BDB_setValue(2, 0, 5, 0); // table 0
     BDB_writeValue(2, 0, 5, 0);
-    STRNCMP_EQUAL(" 3", BDB_getWriteBuffer(), 1);
+    STRNCMP_EQUAL(" 3", (char*)WriteBuffer, 1);
 }
 
 
 // Use Dbase with getTxt functions
 
 
-static uint8_t length(const char* txt) {
+static uint8_t length(const char8 *txt) {
     for (uint8_t length = 0; ; length++) {
         if (txt[length] == '\0') return length;
     }
 }
 
 
-static const char* texts[] = {
-    "yes",
-    "zero",
-    "no",
-    " {&0} {&1}{&2}{&3}{&4}-{&7}",
-    " {^7}"
+static const char8 *texts[] = {
+    STR8("yes"),
+    STR8("zero"),
+    STR8("no"),
+    STR8(" {&0} {&1}{&2}{&3}{&4}-{&7}"),
+    STR8(" {^7}")
 };
 
 
-static uint8_t getTxt(const char** txtPtr, const uint8_t txtId) {
+
+static uint8_t getTxt(const char8 **txtPtr,
+                      const uint8_t txtId) {
     if (txtPtr != NULL) { // in case of length-only call
         *txtPtr = texts[txtId];
     }
@@ -1089,7 +1097,7 @@ static uint8_t getTxt(const char** txtPtr, const uint8_t txtId) {
 TEST_GROUP(UseDbaseWithTxt) {
     void setup() {
         eeClear();
-        BDB_openDataBase(&dbaseDef, getTxt);
+        BDB_openDataBase(&dbaseDef, WriteBuffer, BUFFER_SIZE, getTxt);
     }
 
     void teardown() {
@@ -1105,7 +1113,7 @@ TEST(UseDbaseWithTxt,
      writeValue_onTxtListColumn_returnsTextFromFirstId) {
     BDB_setValue(1, 0, 5, 0);
     BDB_writeValue(1, 0, 5, 0);
-    STRNCMP_EQUAL("zero", BDB_getWriteBuffer(), 4); // returns texts[1], although value = 0 !
+    STRNCMP_EQUAL("no  ", (char*)WriteBuffer, 4); // returns texts[2], although value = 0 !
 }
 
 
@@ -1113,7 +1121,7 @@ TEST(UseDbaseWithTxt,
      writeValue_onTxtListColumn_fillsUpToLengthOfLongestTxtInList) {
     BDB_setValue(1, 0, 5, 1);
     BDB_writeValue(1, 0, 5, 0);
-    STRNCMP_EQUAL("no  \0", BDB_getWriteBuffer(), 5);
+    STRNCMP_EQUAL("yes ", (char*)WriteBuffer, 4);
 }
 
 
@@ -1126,7 +1134,7 @@ TEST(UseDbaseWithTxt,
     uint16_t rec2[] = { 184, 12, 13, 14, 15, 3, 0 };
     CHECK_TRUE(BDB_setRecord(2, 0, rec2));
     BDB_writeRecord(2, 0);
-    STRNCMP_EQUAL(" 184 ABCD-ABCD      ", BDB_getWriteBuffer(), 20);
+    STRNCMP_EQUAL(" 184 ABCD-ABCD      ", (char*)WriteBuffer, 20);
 }
 
 
@@ -1138,5 +1146,5 @@ TEST(UseDbaseWithTxt, writeheaderOnChildCanDisplayParentColumn) {
     uint16_t rec2[] = { 184, 13, 12, 14, 15, 3, 0 };
     CHECK_TRUE(BDB_setRecord(2, 0, rec2));
     BDB_writeHeader(0, 0);
-    STRNCMP_EQUAL(" BACD ", BDB_getWriteBuffer(), 6);
+    STRNCMP_EQUAL(" BACD ", (char*)WriteBuffer, 6);
 }

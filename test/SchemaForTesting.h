@@ -21,7 +21,7 @@ static const char charSet[] =   " 123456789" \
 
 
 static const uint8_t maxNumRecordsInTable2 = 4;
-static const uint8_t txtList[] = { 1, 2, 0 };
+static const uint8_t txtList[] = { 2, 0, 1 };
 #define TXT_LIST_LENGTH (sizeof(txtList) / sizeof(uint8_t))
 
 
@@ -142,7 +142,6 @@ static const BDB_tableT tables[] = { table0, table1, table2, table3, table3, tab
 const BDB_dbaseDefT dbaseDef = {
     .numTables = 7,
     .tables = tables,
-    .maxStringBufferSize = 21,
 };
 
 #endif
